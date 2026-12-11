@@ -22,6 +22,43 @@ RSpec.describe OperatorInventory do
     expect(rows.tally).to eq(expected_rows)
   end
 
+  it "reports stable modeled/total counts for each introduction level" do
+    expect(described_class.totals_line).to eq(
+      "313 operators; 124 with a gem class; " \
+      "189 represented as UnknownOperator. " \
+      "By introduction level (modeled/total): " \
+      "level 1: 118/161, level 2: 5/113, level 3: 1/39.",
+    )
+  end
+
+  it "counts registered classes within each level independently" do
+    allow(Postscript::Model::Vocabulary).to receive(:keywords)
+      .and_return(%w[shfill xyshow moveto selectfont])
+
+    expect(described_class.totals_line).to eq(
+      "4 operators; 3 with a gem class; " \
+      "1 represented as UnknownOperator. " \
+      "By introduction level (modeled/total): " \
+      "level 1: 1/1, level 2: 1/2, level 3: 1/1.",
+    )
+  end
+
+  it "keeps empty levels and reports unknown levels separately" do
+    allow(Postscript::Model::Vocabulary).to receive(:keywords)
+      .and_return(%w[moveto future_operator])
+    allow(Postscript::Model::Vocabulary).to receive(:entry).and_call_original
+    allow(Postscript::Model::Vocabulary).to receive(:entry)
+      .with("future_operator")
+      .and_return(Postscript::Model::Vocabulary::Entry.new(level: nil))
+
+    expect(described_class.totals_line).to eq(
+      "2 operators; 1 with a gem class; " \
+      "1 represented as UnknownOperator. " \
+      "By introduction level (modeled/total): " \
+      "level 1: 1/1, level 2: 0/0, level 3: 0/0, unknown: 0/1.",
+    )
+  end
+
   it "keeps the generator and its rake task out of the gem" do
     gemspec = File.expand_path("../../postscript.gemspec", __dir__)
     files = Gem::Specification.load(gemspec).files

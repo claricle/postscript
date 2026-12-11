@@ -1,5 +1,49 @@
 # Levels and categories the Guide does not give. Every entry has a reason.
 operators:
+  !!str "<<":
+    categories: [dictionary]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  ">>":
+    categories: [dictionary]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "GetHalftoneName":
+    categories: [color]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the ColorRendering ProcSet resource, not systemdict."
+  "GetPageDeviceName":
+    categories: [color]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the ColorRendering ProcSet resource, not systemdict."
+  "GetSubstituteCRD":
+    categories: [color]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the ColorRendering ProcSet resource, not systemdict."
+  "GlobalFontDirectory":
+    categories: [font-text]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "ISOLatin1Encoding":
+    categories: [font-text]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "SharedFontDirectory":
+    categories: [font-text]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "StartData":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit and FontSetInit ProcSet resource, not systemdict."
+  "UserObjects":
+    categories: [virtual-memory]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "addglyph":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the BitmapFontInit ProcSet resource, not systemdict."
   and:
     categories: [relational-boolean]
     level: 1
@@ -10,52 +54,304 @@ operators:
   awidthshow:
     level: 1
     reason: "Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#8"
+  "beginbfchar":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "beginbfrange":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "begincidchar":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "begincidrange":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "begincmap":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "begincodespacerange":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "beginnotdefchar":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "beginnotdefrange":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "beginrearrangedfont":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "beginusematrix":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
   charpath:
     level: 1
     reason: "Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#8"
+  "cliprestore":
+    categories: [graphics-state]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1 and operator details in section 8.2."
+  "clipsave":
+    categories: [graphics-state]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1 and operator details in section 8.2."
+  "colorimage":
+    categories: [painting]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "composefont":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1 and operator details in section 8.2."
   copypage:
     categories: [device-output]
     level: 1
     reason: "No Guide page; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#9"
+  "currentblackgeneration":
+    categories: [color]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "currentcacheparams":
+    categories: [interpreter-parameters]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "currentcolor":
+    categories: [color]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "currentcolorrendering":
+    categories: [color]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "currentcolorscreen":
+    categories: [color]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "currentcolorspace":
+    categories: [color]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "currentcolortransfer":
+    categories: [color]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "currentdevparams":
+    categories: [interpreter-parameters]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   currentfont:
     level: 1
     reason: "Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#8"
   currentglobal:
     level: 2
     reason: "Named only on level-2.adoc; no Guide category for VM operators; PLRM 3rd ed.: LanguageLevel 2; Guide gap: claricle/postscript-guide#11"
+  "currenthalftone":
+    categories: [graphics-state]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "currentobjectformat":
+    categories: [file-io]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "currentoverprint":
+    categories: [graphics-state]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "currentpacking":
+    categories: [array-string]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   currentpagedevice:
     categories: [device-output]
     level: 2
     reason: "Named only on level-2.adoc; PLRM 3rd ed.: LanguageLevel 2; Guide gap: claricle/postscript-guide#11"
+  "currentshared":
+    categories: [virtual-memory]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "currentsmoothness":
+    categories: [graphics-state]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1 and operator details in section 8.2."
+  "currentstrokeadjust":
+    categories: [graphics-state]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "currentsystemparams":
+    categories: [interpreter-parameters]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "currenttrapparams":
+    categories: [device-output]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the Trapping ProcSet resource, not systemdict."
+  "currentundercolorremoval":
+    categories: [color]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "currentuserparams":
+    categories: [interpreter-parameters]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   definefont:
     level: 1
     reason: "Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#8"
+  "defineresource":
+    categories: [resource]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "defineuserobject":
+    categories: [virtual-memory]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "deletefile":
+    categories: [file-io]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "endbfchar":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "endbfrange":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "endcidchar":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "endcidrange":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "endcmap":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "endcodespacerange":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "endnotdefchar":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "endnotdefrange":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "endrearrangedfont":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "endusematrix":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
   eq:
     categories: [relational-boolean]
     level: 1
     reason: "No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#9"
+  "execform":
+    categories: [painting]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "execuserobject":
+    categories: [virtual-memory]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   "false":
     categories: [relational-boolean]
     level: 1
     reason: "No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#9"
+  "filenameforall":
+    categories: [file-io]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "fileposition":
+    categories: [file-io]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   filter:
     categories: [file-io]
     level: 2
     reason: "Named only on level-2.adoc; PLRM 3rd ed.: LanguageLevel 2; Guide gap: claricle/postscript-guide#11"
+  "findcolorrendering":
+    categories: [resource]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1 and operator details in section 8.2."
+  "findencoding":
+    categories: [font-text]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   findfont:
     level: 1
     reason: "Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#8"
+  "findresource":
+    categories: [resource]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "gcheck":
+    categories: [virtual-memory]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   ge:
     categories: [relational-boolean]
     level: 1
     reason: "No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#9"
+  "globaldict":
+    categories: [dictionary]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "glyphshow":
+    categories: [font-text]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   gt:
     categories: [relational-boolean]
     level: 1
     reason: "No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#9"
+  "ineofill":
+    categories: [painting]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "infill":
+    categories: [painting]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "instroke":
+    categories: [painting]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "inueofill":
+    categories: [painting]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "inufill":
+    categories: [painting]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "inustroke":
+    categories: [painting]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   kshow:
     level: 1
     reason: "Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#8"
+  "languagelevel":
+    categories: [miscellaneous]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   le:
     categories: [relational-boolean]
     level: 1
@@ -87,21 +383,105 @@ operators:
     categories: [relational-boolean]
     level: 1
     reason: "No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#9"
+  "printobject":
+    categories: [file-io]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "product":
+    categories: [miscellaneous]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "realtime":
+    categories: [miscellaneous]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "removeall":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the BitmapFontInit ProcSet resource, not systemdict."
+  "removeglyphs":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the BitmapFontInit ProcSet resource, not systemdict."
+  "renamefile":
+    categories: [file-io]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "resourceforall":
+    categories: [resource]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "resourcestatus":
+    categories: [resource]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "revision":
+    categories: [miscellaneous]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "rootfont":
+    categories: [font-text]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   scalefont:
     level: 1
     reason: "Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#8"
+  "scheck":
+    categories: [virtual-memory]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "selectfont":
+    categories: [font-text]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "serialnumber":
+    categories: [miscellaneous]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "setbbox":
+    categories: [path-construction]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   setblackgeneration:
     categories: [color]
     level: 2
     reason: "Named only on level-3.adoc, which lists it; PLRM 3rd ed.: LanguageLevel 2 (Level 1 CMYK color extension); Guide gaps: claricle/postscript-guide#11, claricle/postscript-guide#10"
+  "setcachedevice2":
+    categories: [font-text]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "setcacheparams":
+    categories: [interpreter-parameters]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   setcolor:
     categories: [color]
     level: 2
     reason: "Named only on level-2.adoc; PLRM 3rd ed.: LanguageLevel 2; Guide gap: claricle/postscript-guide#11"
+  "setcolorrendering":
+    categories: [color]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "setcolorscreen":
+    categories: [color]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   setcolorspace:
     categories: [color]
     level: 2
     reason: "Named only on level-2.adoc; PLRM 3rd ed.: LanguageLevel 2; Guide gap: claricle/postscript-guide#11"
+  "setcolortransfer":
+    categories: [color]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "setdevparams":
+    categories: [interpreter-parameters]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "setfileposition":
+    categories: [file-io]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   setfont:
     level: 1
     reason: "Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#8"
@@ -112,6 +492,14 @@ operators:
     categories: [graphics-state]
     level: 2
     reason: "Named only on level-3.adoc, which lists it; PLRM 3rd ed.: LanguageLevel 2; Guide gaps: claricle/postscript-guide#11, claricle/postscript-guide#10"
+  "setobjectformat":
+    categories: [file-io]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "setoverprint":
+    categories: [graphics-state]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   setpacking:
     categories: [array-string]
     level: 2
@@ -124,14 +512,50 @@ operators:
     categories: [color]
     level: 2
     reason: "Named only on level-2.adoc; PLRM 3rd ed.: LanguageLevel 2; Guide gap: claricle/postscript-guide#11"
+  "setshared":
+    categories: [virtual-memory]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   setsmoothness:
     categories: [graphics-state]
     level: 3
     reason: "Named only on level-3.adoc; PLRM 3rd ed.: LanguageLevel 3; Guide gap: claricle/postscript-guide#11"
+  "setstrokeadjust":
+    categories: [graphics-state]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "setsystemparams":
+    categories: [interpreter-parameters]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "settrapparams":
+    categories: [device-output]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the Trapping ProcSet resource, not systemdict."
+  "settrapzone":
+    categories: [device-output]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the Trapping ProcSet resource, not systemdict."
+  "setucacheparams":
+    categories: [interpreter-parameters]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   setundercolorremoval:
     categories: [color]
     level: 2
     reason: "Named only on level-3.adoc, which lists it; PLRM 3rd ed.: LanguageLevel 2 (Level 1 CMYK color extension); Guide gaps: claricle/postscript-guide#11, claricle/postscript-guide#10"
+  "setuserparams":
+    categories: [interpreter-parameters]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "setvmthreshold":
+    categories: [interpreter-parameters]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "shareddict":
+    categories: [dictionary]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   shfill:
     categories: [painting]
     level: 3
@@ -143,6 +567,10 @@ operators:
     categories: [device-output]
     level: 1
     reason: "No Guide page; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#9"
+  "startjob":
+    categories: [virtual-memory]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   stringwidth:
     level: 1
     reason: "Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#8"
@@ -150,14 +578,62 @@ operators:
     categories: [relational-boolean]
     level: 1
     reason: "No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#9"
+  "uappend":
+    categories: [path-construction]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "ucache":
+    categories: [path-construction]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "ucachestatus":
+    categories: [interpreter-parameters]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "undefineresource":
+    categories: [resource]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "undefineuserobject":
+    categories: [virtual-memory]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "upath":
+    categories: [path-construction]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
+  "usecmap":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "usefont":
+    categories: [font-text]
+    level: 3
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict."
+  "vmreclaim":
+    categories: [interpreter-parameters]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   widthshow:
     level: 1
     reason: "Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#8"
+  "writeobject":
+    categories: [file-io]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   xor:
     categories: [relational-boolean]
     level: 1
     reason: "No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: claricle/postscript-guide#9"
+  "xshow":
+    categories: [font-text]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
   xyshow:
     categories: [font-text]
     level: 2
     reason: "No Guide page; PLRM 3rd ed.: LanguageLevel 2; Guide gap: claricle/postscript-guide#9"
+  "yshow":
+    categories: [font-text]
+    level: 2
+    reason: "Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2."
