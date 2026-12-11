@@ -256,6 +256,39 @@ RSpec.describe "postscript round-trip property" do
     end
   end
 
+  context "with resource comments and a page trailer" do
+    let(:body) do
+      <<~PS
+        %%BeginProlog
+        %%BeginResource:  procset Foo 1.0 0
+        /foo
+        {
+        1
+        }
+        def
+        %%EndResource
+        %%EndProlog
+        %%BeginSetup
+        %%IncludeResource:  font Helvetica
+        %%EndSetup
+        %%Page: 1 1
+        showpage
+        %%PageTrailer
+        %%Trailer
+        %%EOF
+      PS
+    end
+
+    it "preserves their spelling and position in the body" do
+      program = Postscript.parse("%%Pages: 1\n%%EndComments\n#{body}")
+      output = Postscript.serialize(program)
+
+      expect(output.split("%%EndComments\n", 2).last).to eq(body)
+      expect(program.header.comments).to be_empty
+      expect(Postscript.serialize(Postscript.parse(output))).to eq(output)
+    end
+  end
+
   context "with a DSC document" do
     let(:source) do
       <<~PS

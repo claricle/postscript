@@ -81,7 +81,8 @@ module Postscript
       class Section < DSCMarker
         KEYWORDS = %w[
           BeginProlog EndProlog BeginSetup EndSetup
-          BeginPageSetup EndPageSetup Trailer
+          BeginPageSetup EndPageSetup PageTrailer Trailer
+          BeginResource EndResource
         ].freeze
       end
 

@@ -299,7 +299,7 @@ module Postscript
           append_statement(Model::Program::Page.new(token.value), collected)
         when *Model::Program::Section::KEYWORDS
           append_statement(Model::Program::Section.new(token.value), collected)
-        when "PageMedia", "PageBoundingBox"
+        when "PageMedia", "PageBoundingBox", "IncludeResource"
           @dsc_target = Model::Program::DSCMarker.new(token.value)
           append_statement(@dsc_target, collected)
         when *Model::Program::Header::RESOURCE_FIELDS.keys
