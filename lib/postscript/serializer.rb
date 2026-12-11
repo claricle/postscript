@@ -82,12 +82,14 @@ module Postscript
         items = program.header.public_send(field)
         buffer << "%%#{keyword}: #{items.join(' ')}\n" unless items.empty?
       end
+      orphan_safe = false
       program.header.comments.each do |keyword, value|
         next if value == "(atend)" && resolved_dsc_value?(keyword)
 
         if keyword == "+"
-          # Keep the orphan separate from the preceding DSC comment.
-          buffer << "\n%%+ #{value}\n"
+          # A colon-less comment or another orphan cannot absorb this line.
+          buffer << "\n" unless orphan_safe
+          buffer << "%%+ #{value}\n"
         elsif value.nil?
           buffer << "%%#{keyword}\n"
         else
@@ -95,6 +97,7 @@ module Postscript
           buffer << "%%#{keyword}: #{first}\n"
           continuations.each { |line| buffer << "%%+ #{line}\n" }
         end
+        orphan_safe = keyword == "+" || value.nil?
       end
     end
 

@@ -131,6 +131,25 @@ RSpec.describe "postscript round-trip property" do
     expect(Postscript.serialize(program2)).to eq(ps1)
   end
 
+  [
+    "%%Flag\n%%+ x\n",
+    "%%Flag\n%%+ x\n%%+ y\n%%Flag: \n%%+ z\n",
+    "%%Flag: \n%%+ x\n%%Flag\n%%+ y\n%%+ z\n",
+  ].each do |comments|
+    it "round-trips colon-less DSC continuations in #{comments.inspect}" do
+      source = "%%Creator: Example\n%%LanguageLevel: 3\n" \
+               "#{comments}%%EndComments\nshowpage\n"
+      program = Postscript.parse(source)
+      serialized = Postscript.serialize(program)
+      reparsed = Postscript.parse(serialized)
+
+      expect(serialized).to include(comments)
+      expect(reparsed.header.custom).to eq(program.header.custom)
+      expect(reparsed.header.to_h).to eq(program.header.to_h)
+      expect(Postscript.serialize(reparsed)).to eq(serialized)
+    end
+  end
+
   context "with a DSC document" do
     let(:source) do
       <<~PS

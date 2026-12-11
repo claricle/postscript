@@ -358,7 +358,7 @@ module Postscript
         when "EOF", "EndComments"
           nil
         else
-          @dsc_target = @header.comments.length
+          @dsc_target = @header.comments.length unless value.nil?
           @header = @header.with(comments: @header.comments + [[keyword, value]],
                                  custom: @header.custom.merge(text => true))
         end

@@ -115,6 +115,7 @@ module Postscript
 
         # Unrecognised comments keep duplicates and order. Continuations are
         # separated by newlines in the value; nil means there was no colon.
+        # After a colon-less comment, continuations remain separate "+" entries.
         def initialize_dsc(language_level: nil, comments: [],
                            document_fonts: [], document_needed_resources: [],
                            document_process_colors: [],
