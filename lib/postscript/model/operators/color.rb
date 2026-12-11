@@ -4,6 +4,64 @@ module Postscript
   module Model
     module Operators
       module Color
+        class Setcolorspace < Operator
+          register_as "setcolorspace", consumes: 1
+          attr_reader :space
+
+          def initialize(space:)
+            @space = space
+            freeze
+          end
+
+          def operand_values = [space]
+
+          def self.from_operands(stack)
+            new(space: stack.pop)
+          end
+        end
+
+        class Setcolor < Operator
+          register_as "setcolor", consumes: nil
+
+          def initialize
+            freeze
+          end
+
+          def operand_values = []
+        end
+
+        class Setpattern < Operator
+          register_as "setpattern", consumes: nil
+          attr_reader :pattern
+
+          def initialize(pattern:)
+            @pattern = pattern
+            freeze
+          end
+
+          def operand_values = [pattern]
+
+          def self.from_operands(stack)
+            new(pattern: stack.pop)
+          end
+        end
+
+        class Shfill < Operator
+          register_as "shfill", consumes: 1
+          attr_reader :shading
+
+          def initialize(shading:)
+            @shading = shading
+            freeze
+          end
+
+          def operand_values = [shading]
+
+          def self.from_operands(stack)
+            new(shading: stack.pop)
+          end
+        end
+
         class Setgray < Operator
           register_as "setgray"
           attr_reader :gray
