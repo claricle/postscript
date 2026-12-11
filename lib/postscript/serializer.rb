@@ -51,7 +51,8 @@ module Postscript
       buffer << "%!PS-Adobe-#{DEFAULT_LANGUAGE_LEVEL}.0"
       buffer << " EPSF-3.0" if eps
       buffer << "\n"
-      buffer << "%%Creator: #{creator}\n"
+      header_creator = creator == DEFAULT_CREATOR ? program.header.creator || creator : creator
+      buffer << "%%Creator: #{header_creator}\n"
       bbox = program.header.bounding_box
       if bbox && !bbox.empty?
         buffer << "%%BoundingBox: " << bbox.map { |v|
@@ -65,8 +66,33 @@ module Postscript
         }.join(" ") << "\n"
       end
       buffer << "%%Title: #{program.header.title}\n" if program.header.title
-      buffer << "%%LanguageLevel: #{DEFAULT_LANGUAGE_LEVEL}\n"
+      if program.header.creation_date
+        buffer << "%%CreationDate: #{program.header.creation_date}\n"
+      end
+      if program.header.page_count
+        buffer << "%%Pages: " << [program.header.page_count, program.header.pages].compact.join(" ") << "\n"
+      end
+      buffer << "%%LanguageLevel: #{program.header.language_level || DEFAULT_LANGUAGE_LEVEL}\n"
+      emit_header_comments(buffer)
       buffer << "%%EndComments\n"
+    end
+
+    def emit_header_comments(buffer)
+      Model::Program::Header::RESOURCE_FIELDS.each do |keyword, field|
+        items = program.header.public_send(field)
+        buffer << "%%#{keyword}: #{items.join(' ')}\n" unless items.empty?
+      end
+      program.header.comments.each do |keyword, value|
+        if keyword == "+"
+          buffer << "%%+ #{value}\n"
+        elsif value.nil?
+          buffer << "%%#{keyword}\n"
+        else
+          first, *continuations = value.split("\n", -1)
+          buffer << "%%#{keyword}: #{first}\n"
+          continuations.each { |line| buffer << "%%+ #{line}\n" }
+        end
+      end
     end
 
     def emit_body(buffer)
@@ -77,6 +103,8 @@ module Postscript
 
     def emit_statement(statement, buffer)
       case statement
+      when Model::Program::DSCMarker
+        buffer << "%%" << statement.text << "\n"
       when Model::Literals::Number
         buffer << FormatNumber.call(statement.value) << "\n"
       when Model::Literals::Name
@@ -87,12 +115,8 @@ module Postscript
       when Model::Literals::HexLiteral
         buffer << "<" << statement.value << ">\n"
       when Model::Literals::ArrayLiteral
-        buffer << "[ "
-        statement.elements.each do |e|
-          emit_inline(e, buffer)
-          buffer << " "
-        end
-        buffer << "]\n"
+        emit_inline_composite(statement, buffer)
+        buffer << "\n"
       when Model::Literals::Procedure
         buffer << "{\n"
         statement.body.each { |s| emit_statement(s, buffer) }
@@ -120,6 +144,8 @@ module Postscript
     # in a composite, so round-trips lose nothing.
     def emit_inline(statement, buffer)
       case statement
+      when Model::Program::DSCMarker
+        buffer << "\n%%" << statement.text << "\n"
       when Model::Literals::Number
         buffer << FormatNumber.call(statement.value)
       when Model::Literals::Name

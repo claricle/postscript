@@ -55,16 +55,51 @@ module Postscript
         end
       end
 
+      # Body DSC markers retain their source spelling, including spacing.
+      class DSCMarker
+        attr_reader :text, :keyword, :value
+
+        def initialize(text)
+          @text = text.dup.freeze
+          keyword, separator, value = text.partition(":")
+          @keyword = keyword.strip.freeze
+          @value = separator.empty? ? nil : value.strip.freeze
+          freeze
+        end
+      end
+
+      class Page < DSCMarker
+        def label
+          value&.sub(/\s+\d+\z/, "")
+        end
+
+        def ordinal
+          value[/\s+(\d+)\z/, 1]&.to_i if value
+        end
+      end
+
+      class Section < DSCMarker
+        KEYWORDS = %w[BeginProlog EndProlog BeginSetup EndSetup Trailer].freeze
+      end
+
       # DSC header: structured document structuring comments.
       class Header
+        RESOURCE_FIELDS = {
+          "DocumentFonts" => :document_fonts,
+          "DocumentNeededResources" => :document_needed_resources,
+          "DocumentProcessColors" => :document_process_colors,
+          "DocumentCustomColors" => :document_custom_colors,
+        }.freeze
+
         attr_reader :bounding_box, :hires_bounding_box, :title, :creator,
                     :creation_date, :pages, :page_count, :epsf,
-                    :language_level, :custom
+                    :language_level, :custom, :comments,
+                    :document_fonts, :document_needed_resources,
+                    :document_process_colors, :document_custom_colors
 
         def initialize(bounding_box: nil, hires_bounding_box: nil, title: nil,
                        creator: nil, creation_date: nil, pages: nil,
-                       page_count: nil, epsf: false, language_level: nil,
-                       custom: {})
+                       page_count: nil, epsf: false, custom: {}, **dsc)
           @bounding_box = bounding_box
           @hires_bounding_box = hires_bounding_box
           @title = title
@@ -73,10 +108,32 @@ module Postscript
           @pages = pages
           @page_count = page_count
           @epsf = epsf
-          @language_level = language_level
           @custom = custom.dup.freeze
+          initialize_dsc(**dsc)
           freeze
         end
+
+        # Unrecognised comments keep duplicates and order. Continuations are
+        # separated by newlines in the value; nil means there was no colon.
+        def initialize_dsc(language_level: nil, comments: [],
+                           document_fonts: [], document_needed_resources: [],
+                           document_process_colors: [],
+                           document_custom_colors: [])
+          @language_level = language_level
+          @comments = copy_comments(comments)
+          @document_fonts = document_fonts.dup.freeze
+          @document_needed_resources = document_needed_resources.dup.freeze
+          @document_process_colors = document_process_colors.dup.freeze
+          @document_custom_colors = document_custom_colors.dup.freeze
+        end
+        private :initialize_dsc
+
+        def copy_comments(comments)
+          comments.map do |pair|
+            pair.map { |part| part&.dup&.freeze }.freeze
+          end.freeze
+        end
+        private :copy_comments
 
         def with(**overrides)
           Header.new(**to_h, **overrides)
@@ -87,7 +144,11 @@ module Postscript
             bounding_box: bounding_box, hires_bounding_box: hires_bounding_box,
             title: title, creator: creator, creation_date: creation_date,
             pages: pages, page_count: page_count, epsf: epsf,
-            language_level: language_level, custom: custom
+            language_level: language_level, custom: custom, comments: comments,
+            document_fonts: document_fonts,
+            document_needed_resources: document_needed_resources,
+            document_process_colors: document_process_colors,
+            document_custom_colors: document_custom_colors
           }
         end
       end

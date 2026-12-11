@@ -51,6 +51,7 @@ module Postscript
 
       # rubocop:disable-next Metrics/MethodLength, Metrics/AbcSize, Metrics/CyclomaticComplexity
       def consume_token(token, collected)
+        @dsc_target = nil unless token.type == :dsc
         case token.type
         when :number
           node = build_number(token)
@@ -80,7 +81,7 @@ module Postscript
         when :dict_open
           consume_dict(after: token_position(token), collected: collected)
         when :dsc
-          apply_dsc(token)
+          apply_dsc(token, collected)
           1
         when :operator
           consume_operator(token, collected)
@@ -276,8 +277,51 @@ module Postscript
         nil
       end
 
-      def apply_dsc(token)
+      def apply_dsc(token, collected)
         text = token.value.strip
+        return apply_dsc_continuation(text) if text.start_with?("+")
+
+        @dsc_target = nil
+        keyword, separator, value = text.partition(":")
+        keyword = keyword.strip
+        value = separator.empty? ? nil : value.strip
+        if keyword == "Page"
+          append_statement(Model::Program::Page.new(token.value), collected)
+        elsif Model::Program::Section::KEYWORDS.include?(keyword)
+          append_statement(Model::Program::Section.new(token.value), collected)
+        elsif (field = Model::Program::Header::RESOURCE_FIELDS[keyword])
+          @dsc_target = field
+          @header = @header.with(field => dsc_list(value.to_s))
+        else
+          apply_dsc_header(text, keyword, value)
+        end
+      end
+
+      # Keep parenthesized DSC names (for example custom colors) as one item,
+      # including their quoting, so joining the list remains lossless.
+      def dsc_list(value)
+        value.scan(/\((?:\\.|[^()\n]|\g<0>)*\)|[^\s()]+/)
+      end
+
+      def apply_dsc_continuation(text)
+        value = text.delete_prefix("+").strip
+        case @dsc_target
+        when Symbol
+          items = @header.public_send(@dsc_target) + dsc_list(value)
+          @header = @header.with(@dsc_target => items)
+        when Integer
+          comments = @header.comments.dup
+          keyword, previous = comments[@dsc_target]
+          comments[@dsc_target] = [keyword, "#{previous}\n#{value}"]
+          @header = @header.with(comments: comments,
+                                 custom: @header.custom.merge(text => true))
+        else
+          @header = @header.with(comments: @header.comments + [["+", value]],
+                                 custom: @header.custom.merge(text => true))
+        end
+      end
+
+      def apply_dsc_header(text, keyword, value)
         case text
         when /\ABoundingBox:\s*(-?[\d.eE+-]+)\s+(-?[\d.eE+-]+)\s+(-?[\d.eE+-]+)\s+(-?[\d.eE+-]+)\z/
           @header = @header.with(bounding_box: [
@@ -295,15 +339,17 @@ module Postscript
           @header = @header.with(creator: ::Regexp.last_match(1))
         when /\ACreationDate:\s*(.+)\z/
           @header = @header.with(creation_date: ::Regexp.last_match(1))
-        when /\APages:\s*(\d+)\s+(\d+)\z/
+        when /\APages:\s*(\d+)(?:\s+(\d+))?\z/
           @header = @header.with(page_count: ::Regexp.last_match(1).to_i,
-                                 pages: ::Regexp.last_match(2).to_i)
+                                 pages: ::Regexp.last_match(2)&.to_i)
         when /\ALanguageLevel:\s*(\d+)\z/
           @header = @header.with(language_level: ::Regexp.last_match(1).to_i)
-        when /\AEOF/, /\AEndComments/
+        when "EOF", "EndComments"
           nil
         else
-          @header = @header.with(custom: @header.custom.merge(text => true))
+          @dsc_target = @header.comments.length
+          @header = @header.with(comments: @header.comments + [[keyword, value]],
+                                 custom: @header.custom.merge(text => true))
         end
       end
     end

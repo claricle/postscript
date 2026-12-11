@@ -130,4 +130,85 @@ RSpec.describe "postscript round-trip property" do
     program2 = Postscript.parse(ps1)
     expect(Postscript.serialize(program2)).to eq(ps1)
   end
+
+  context "with a DSC document" do
+    let(:source) do
+      <<~PS
+        %!PS-Adobe-3.0 EPSF-3.0
+        %%Creator: Example writer
+        %%CreationDate: 2026-12-11
+        %%LanguageLevel: 2
+        %%BoundingBox: 0 0 200 150
+        %%Title: Two pages
+        %%Pages: 2 1
+        %%DocumentFonts: Helvetica
+        %%+ Times-Roman
+        %%DocumentNeededResources: font Helvetica
+        %%+ procset Example 1.0 0
+        %%DocumentProcessColors: Cyan Magenta
+        %%+ Yellow Black
+        %%DocumentCustomColors: (Spot Red)
+        %%+ (Spot Blue)
+        %%Vendor: first: value
+        %%+ more detail
+        %%Vendor: second value
+        %%Flag
+        %%Empty:
+        %%EndComments
+        %%BeginProlog
+        /unit { 1 } def
+        %%EndProlog
+        %%BeginSetup
+        1 setlinewidth
+        %%EndSetup
+        %%Page:   (First page)  1
+        showpage
+        %%Page: second 2
+        showpage
+        %%Trailer
+        %%EOF
+      PS
+    end
+    let(:program) { Postscript.parse(source) }
+    let(:serialized) { Postscript.serialize(program, eps: true) }
+    let(:reparsed) { Postscript.parse(serialized) }
+
+    def body_snapshot(body)
+      body.map do |node|
+        if node.is_a?(Postscript::Model::Program::DSCMarker)
+          [node.class, node.text, node.keyword, node.value]
+        else
+          Marshal.dump(node)
+        end
+      end
+    end
+
+    it "preserves the typed header, comments and complete body" do
+      expect(reparsed.header.to_h).to eq(program.header.to_h)
+      expect(body_snapshot(reparsed.body)).to eq(body_snapshot(program.body))
+      expect(Postscript.serialize(reparsed, eps: true)).to eq(serialized)
+    end
+
+    it "writes the markers unchanged and in their original order" do
+      marker_pattern = /^%%(?:Page:|(?:Begin|End)(?:Prolog|Setup)|Trailer)/
+      expect(serialized.lines.grep(marker_pattern))
+        .to eq(source.lines.grep(marker_pattern))
+      expect(serialized).to include("%%Vendor: first: value\n%%+ more detail\n")
+      expect(serialized.scan("%%Vendor:").length).to eq(2)
+      expect(serialized.scan(/^showpage$/).length).to eq(2)
+    end
+  end
+
+  it "keeps inline DSC markers from commenting out following array elements" do
+    source = "[\n%%BeginSetup\n1\n%%EndSetup\n] pop\nshowpage\n"
+    serialized = Postscript.serialize(Postscript.parse(source))
+    reparsed = Postscript.parse(serialized)
+    expected = [
+      have_attributes(keyword: "BeginSetup", text: "BeginSetup"),
+      Postscript::Model::Literals::Number.new(1),
+      have_attributes(keyword: "EndSetup", text: "EndSetup"),
+    ]
+    expect(reparsed.body.first.elements).to match(expected)
+    expect(Postscript.serialize(reparsed)).to eq(serialized)
+  end
 end
