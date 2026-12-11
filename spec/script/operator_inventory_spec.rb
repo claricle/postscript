@@ -24,19 +24,16 @@ RSpec.describe OperatorInventory do
 
   it "reports stable modeled/total counts for each introduction level" do
     expect(described_class.totals_line).to eq(
-      "313 operators; 120 with a gem class; " \
-      "193 represented as UnknownOperator. " \
+      "313 operators; 124 with a gem class; " \
+      "189 represented as UnknownOperator. " \
       "By introduction level (modeled/total): " \
-      "level 1: 118/161, level 2: 2/113, level 3: 0/39.",
+      "level 1: 118/161, level 2: 5/113, level 3: 1/39.",
     )
   end
 
   it "counts registered classes within each level independently" do
     allow(Postscript::Model::Vocabulary).to receive(:keywords)
       .and_return(%w[shfill xyshow moveto selectfont])
-    allow(Postscript::Model::Operators).to receive(:[]).and_call_original
-    allow(Postscript::Model::Operators).to receive(:[]).with("shfill")
-      .and_return(Class.new)
 
     expect(described_class.totals_line).to eq(
       "4 operators; 3 with a gem class; " \

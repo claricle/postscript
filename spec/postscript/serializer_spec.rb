@@ -7,6 +7,22 @@ RSpec.describe Postscript::Serializer do
     Postscript::Serializer.call(program, **opts)
   end
 
+  [
+    "[ [1 2] {3 add} << /a [4] >> ]",
+    "<< /a [ [1 2] {3 add} << /b [4] >> ] /p { {5 add} } " \
+    "/d << /c [6] >> >>",
+  ].each do |source|
+    it "round-trips nested composites in #{source}" do
+      program = Postscript.parse("#{source}\nshowpage\n")
+      serialized = serialize(program)
+      reparsed = Postscript.parse(serialized)
+
+      # Operators use identity equality; compare the complete node state.
+      expect(Marshal.dump(reparsed.body)).to eq(Marshal.dump(program.body))
+      expect(serialize(reparsed)).to eq(serialized)
+    end
+  end
+
   it "emits a header with EPSF-3.0 marker when eps: true" do
     program = Postscript::Model::Program.new(
       header: Postscript::Model::Program::Header.new(
