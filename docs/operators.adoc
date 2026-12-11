@@ -148,8 +148,8 @@ This page is generated; do not edit. Regenerate with `bundle exec rake vocabular
 |`+search+` |array-string |1 |guide |`Postscript::Model::Operators::Container::Search`
 |`+setblackgeneration+` |color |2 |override |`UnknownOperator`
 |`+setcmykcolor+` |graphics-state |2 |guide |`Postscript::Model::Operators::Color::Setcmykcolor`
-|`+setcolor+` |color |2 |override |`UnknownOperator`
-|`+setcolorspace+` |color |2 |override |`UnknownOperator`
+|`+setcolor+` |color |2 |override |`Postscript::Model::Operators::Color::Setcolor`
+|`+setcolorspace+` |color |2 |override |`Postscript::Model::Operators::Color::Setcolorspace`
 |`+setdash+` |graphics-state |1 |guide |`Postscript::Model::Operators::GraphicsState::Setdash`
 |`+setfont+` |font-text |1 |override |`Postscript::Model::Operators::Font::Setfont`
 |`+setglobal+` |- |2 |override |`UnknownOperator`
@@ -164,11 +164,11 @@ This page is generated; do not edit. Regenerate with `bundle exec rake vocabular
 |`+setmiterlimit+` |graphics-state |1 |guide |`Postscript::Model::Operators::GraphicsState::Setmiterlimit`
 |`+setpacking+` |array-string |2 |override |`UnknownOperator`
 |`+setpagedevice+` |device-output |2 |override |`UnknownOperator`
-|`+setpattern+` |color |2 |override |`UnknownOperator`
+|`+setpattern+` |color |2 |override |`Postscript::Model::Operators::Color::Setpattern`
 |`+setrgbcolor+` |graphics-state |1 |guide |`Postscript::Model::Operators::Color::Setrgbcolor`
 |`+setsmoothness+` |graphics-state |3 |override |`UnknownOperator`
 |`+setundercolorremoval+` |color |2 |override |`UnknownOperator`
-|`+shfill+` |painting |3 |override |`UnknownOperator`
+|`+shfill+` |painting |3 |override |`Postscript::Model::Operators::Color::Shfill`
 |`+show+` |font-text |1 |override |`Postscript::Model::Operators::Font::Show`
 |`+showpage+` |device-output |1 |override |`Postscript::Model::Operators::Device::Showpage`
 |`+sin+` |arithmetic-math |1 |guide |`Postscript::Model::Operators::Arithmetic::Sin`
@@ -202,4 +202,4 @@ This page is generated; do not edit. Regenerate with `bundle exec rake vocabular
 |`+xyshow+` |font-text |2 |override |`Postscript::Model::Operators::Font::Xyshow`
 |===
 
-194 operators; 120 with a gem class; 74 represented as UnknownOperator. By level: level 1: 161, level 2: 31, level 3: 2.
+194 operators; 124 with a gem class; 70 represented as UnknownOperator. By level: level 1: 161, level 2: 31, level 3: 2.
