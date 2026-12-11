@@ -93,7 +93,7 @@ RSpec.describe Postscript::Source::AstBuilder do
         bounding_box: [0.0, 0.0, 200.0, 150.0], title: "DSC example",
         page_count: 2, pages: nil,
         document_fonts: %w[Helvetica Times-Roman Courier],
-        document_needed_resources: %w[font Helvetica procset Example 1.0 0],
+        document_needed_resources: [%w[font Helvetica], %w[procset Example 1.0 0]],
         document_process_colors: %w[Cyan Magenta Yellow Black],
         document_custom_colors: ["(Spot Red)", "(Spot Blue)"]
       )

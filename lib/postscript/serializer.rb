@@ -52,7 +52,7 @@ module Postscript
       buffer << " EPSF-3.0" if eps
       buffer << "\n"
       header_creator = creator == DEFAULT_CREATOR ? program.header.creator || creator : creator
-      buffer << "%%Creator: #{header_creator}\n"
+      emit_dsc_text(buffer, "Creator", header_creator)
       bbox = program.header.bounding_box
       if bbox && !bbox.empty?
         buffer << "%%BoundingBox: " << bbox.map { |v|
@@ -65,9 +65,11 @@ module Postscript
           FormatNumber.call(v)
         }.join(" ") << "\n"
       end
-      buffer << "%%Title: #{program.header.title}\n" if program.header.title
-      if program.header.creation_date
-        buffer << "%%CreationDate: #{program.header.creation_date}\n"
+      Model::Program::Header::TEXT_FIELDS.each do |keyword, field|
+        next if field == :creator
+
+        value = program.header.public_send(field)
+        emit_dsc_text(buffer, keyword, value) if value
       end
       if program.header.page_count
         buffer << "%%Pages: " << [program.header.page_count, program.header.pages].compact.join(" ") << "\n"
@@ -80,7 +82,13 @@ module Postscript
     def emit_header_comments(buffer)
       Model::Program::Header::RESOURCE_FIELDS.each do |keyword, field|
         items = program.header.public_send(field)
-        buffer << "%%#{keyword}: #{items.join(' ')}\n" unless items.empty?
+        next if items.empty?
+
+        if field == :document_needed_resources
+          emit_needed_resources(buffer, keyword, items)
+        else
+          emit_dsc_list(buffer, "%%#{keyword}:", items)
+        end
       end
       orphan_safe = false
       program.header.comments.each do |keyword, value|
@@ -93,13 +101,45 @@ module Postscript
         elsif value.nil?
           buffer << "%%#{keyword}\n"
         else
-          first, *continuations = value.split("\n", -1)
-          buffer << "%%#{keyword}: #{first}\n"
-          continuations.each { |line| buffer << "%%+ #{line}\n" }
+          emit_dsc_text(buffer, keyword, value)
         end
         orphan_safe = keyword == "+" || value.nil?
       end
     end
+
+    def emit_dsc_text(buffer, keyword, value)
+      first, *continuations = value.to_s.split("\n", -1)
+      buffer << "%%#{keyword}: #{first}\n"
+      continuations.each { |line| buffer << "%%+ #{line}\n" }
+    end
+    private :emit_dsc_text
+
+    def emit_needed_resources(buffer, keyword, resources)
+      prefix = "%%#{keyword}:"
+      # Older callers may still supply the tokens of a single resource line.
+      resources = [resources] unless resources.first.is_a?(Array)
+      resources.chunk(&:first).each do |type, entries|
+        items = entries.filter_map { |entry| entry.drop(1).join(" ") if entry.length > 1 }
+        emit_dsc_list(buffer, prefix, items, type: type)
+        prefix = "%%+"
+      end
+    end
+    private :emit_needed_resources
+
+    def emit_dsc_list(buffer, prefix, items, type: nil)
+      continuation = ["%%+", type].compact.join(" ")
+      initial = [prefix, type].compact.join(" ")
+      line = initial.dup
+      items.each do |item|
+        if line != continuation && line.bytesize + 1 + item.bytesize > 255
+          buffer << (line == initial ? prefix : line) << "\n"
+          line = continuation.dup
+        end
+        line << " " << item
+      end
+      buffer << line << "\n"
+    end
+    private :emit_dsc_list
 
     def resolved_dsc_value?(keyword)
       case keyword

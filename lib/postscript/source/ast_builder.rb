@@ -300,7 +300,7 @@ module Postscript
           append_statement(Model::Program::Section.new(token.value), collected)
         elsif (field = Model::Program::Header::RESOURCE_FIELDS[keyword])
           @dsc_target = field
-          @header = @header.with(field => dsc_list(value.to_s))
+          @header = @header.with(field => dsc_items(field, value.to_s))
         else
           apply_dsc_header(text, keyword, value)
         end
@@ -312,14 +312,32 @@ module Postscript
         value.scan(/\((?:\\.|[^()\n]|\g<0>)*\)|[^\s()]+/)
       end
 
+      def dsc_items(field, value)
+        items = dsc_list(value)
+        return items unless field == :document_needed_resources
+
+        type, *names = items
+        return [] unless type
+        return [[type]] if names.empty?
+
+        names.each_slice(type == "procset" ? 3 : 1).map do |parts|
+          [type, *parts]
+        end
+      end
+
       def apply_dsc_continuation(text, line)
         @dsc_target = nil unless @dsc_line && line == @dsc_line + 1
         @dsc_line = line
         value = text.delete_prefix("+").strip
         case @dsc_target
         when Symbol
-          items = @header.public_send(@dsc_target) + dsc_list(value)
-          @header = @header.with(@dsc_target => items)
+          previous = @header.public_send(@dsc_target)
+          continued = if previous.is_a?(Array)
+                        previous + dsc_items(@dsc_target, value)
+                      else
+                        "#{previous}\n#{value}"
+                      end
+          @header = @header.with(@dsc_target => continued)
         when Integer
           comments = @header.comments.dup
           keyword, previous = comments[@dsc_target]
@@ -344,12 +362,9 @@ module Postscript
                                    ::Regexp.last_match(1).to_f, ::Regexp.last_match(2).to_f,
                                    ::Regexp.last_match(3).to_f, ::Regexp.last_match(4).to_f
                                  ])
-        when /\ATitle:\s*(.+)\z/
-          @header = @header.with(title: ::Regexp.last_match(1))
-        when /\ACreator:\s*(.+)\z/
-          @header = @header.with(creator: ::Regexp.last_match(1))
-        when /\ACreationDate:\s*(.+)\z/
-          @header = @header.with(creation_date: ::Regexp.last_match(1))
+        when /\A(?:Title|Creator|CreationDate):/
+          @dsc_target = Model::Program::Header::TEXT_FIELDS.fetch(keyword)
+          @header = @header.with(@dsc_target => value)
         when /\APages:\s*(\d+)(?:\s+(\d+))?\z/
           @header = @header.with(page_count: ::Regexp.last_match(1).to_i,
                                  pages: ::Regexp.last_match(2)&.to_i)

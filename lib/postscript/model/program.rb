@@ -84,6 +84,11 @@ module Postscript
 
       # DSC header: structured document structuring comments.
       class Header
+        TEXT_FIELDS = {
+          "Title" => :title, "Creator" => :creator,
+          "CreationDate" => :creation_date
+        }.freeze
+
         RESOURCE_FIELDS = {
           "DocumentFonts" => :document_fonts,
           "DocumentNeededResources" => :document_needed_resources,
@@ -123,7 +128,13 @@ module Postscript
           @language_level = language_level
           @comments = copy_comments(comments)
           @document_fonts = document_fonts.dup.freeze
-          @document_needed_resources = document_needed_resources.dup.freeze
+          # Each resource carries its type and any version and revision.
+          @document_needed_resources =
+            if document_needed_resources.first.is_a?(Array)
+              copy_comments(document_needed_resources)
+            else
+              document_needed_resources.dup.freeze
+            end
           @document_process_colors = document_process_colors.dup.freeze
           @document_custom_colors = document_custom_colors.dup.freeze
         end

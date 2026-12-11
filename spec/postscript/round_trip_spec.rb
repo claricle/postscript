@@ -150,6 +150,58 @@ RSpec.describe "postscript round-trip property" do
     end
   end
 
+  it "keeps needed resources grouped by type when serialized" do
+    source = <<~PS
+      %%DocumentNeededResources: font Helvetica Times-Roman
+      %%+ procset Adobe_CoolType_Core 2.31 0
+      %%EndComments
+      showpage
+    PS
+    output = Postscript.serialize(Postscript.parse(source))
+    resources = [
+      %w[font Helvetica], %w[font Times-Roman],
+      %w[procset Adobe_CoolType_Core 2.31 0]
+    ]
+
+    expect(output).to include(source)
+    expect(Postscript.parse(output).header.document_needed_resources)
+      .to eq(resources)
+  end
+
+  {
+    "DocumentFonts" => [:document_fonts, ""],
+    "DocumentNeededResources" => [:document_needed_resources, "font "],
+  }.each do |keyword, (field, type)|
+    it "wraps #{keyword} within the DSC line limit" do
+      fonts = ["F" * 240, *(1..30).map { |i| "Font#{i}-BoldItalic" }]
+      source = "%%#{keyword}:\n%%+ #{type}#{fonts.join("\n%%+ #{type}")}\n"
+      program = Postscript.parse(source)
+      output = Postscript.serialize(program)
+      reparsed = Postscript.parse(output)
+
+      expect(output.lines.map { |line| line.chomp.bytesize }.max).to be <= 255
+      expect(reparsed.header.public_send(field))
+        .to eq(program.header.public_send(field))
+    end
+  end
+
+  it "keeps continuations attached to typed text comments" do
+    title = "%%Title: foo\n%%+ bar\n"
+    creator = "%%Creator: Writer\n%%+ Team\n"
+    date = "%%CreationDate: 2026-12-11\n%%+ UTC\n"
+    source = "#{title}#{creator}#{date}%%Vendor: x\n%%EndComments\nshowpage\n"
+    program = Postscript.parse(source)
+    output = Postscript.serialize(program)
+    header = Postscript.parse(output).header
+
+    expect(output).to include(title, creator, date,
+                              "%%Vendor: x\n%%EndComments")
+    expect(output).not_to include("\n\n")
+    expect(header.to_h).to include(title: "foo\nbar", creator: "Writer\nTeam",
+                                   creation_date: "2026-12-11\nUTC")
+    expect(program.header.comments).to eq([["Vendor", "x"]])
+  end
+
   context "with a DSC document" do
     let(:source) do
       <<~PS
@@ -219,7 +271,7 @@ RSpec.describe "postscript round-trip property" do
   end
 
   {
-    "a typed header comment" => "%%Title: Example",
+    "a typed numeric header comment" => "%%Pages: 1",
     "executable code" => "0 pop",
     "a section marker" => "%%BeginSetup",
     "an ordinary comment" => "% separator",
