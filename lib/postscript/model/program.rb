@@ -27,6 +27,34 @@ module Postscript
         Program.new(header: @header, body: @body + statements)
       end
 
+      # Counts stored unknown-operator nodes, including literal containers.
+      # Procedure calls do not count their referenced body again.
+      def unknown_operators
+        counts = Hash.new(0)
+        pending = body.dup
+        until pending.empty?
+          node = pending.pop
+          case node
+          when UnknownOperator
+            counts[node.keyword] += 1
+          else
+            pending.concat(unknown_operator_children(node))
+          end
+        end
+        counts
+      end
+
+      private
+
+      def unknown_operator_children(node)
+        case node
+        when Literals::Procedure then node.body
+        when Literals::ArrayLiteral then node.elements
+        when Literals::Dictionary then node.entries.to_a.flatten(1)
+        else []
+        end
+      end
+
       # DSC header: structured document structuring comments.
       class Header
         attr_reader :bounding_box, :hires_bounding_box, :title, :creator,

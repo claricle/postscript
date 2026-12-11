@@ -18,4 +18,52 @@ RSpec.describe Postscript::Model do
       "Postscript::Model::InvokeProcedure Postscript::Model::UnknownOperator",
     )
   end
+
+  describe Postscript::Model::Program do
+    describe "#unknown_operators" do
+      it "returns an empty hash for an empty program" do
+        expect(described_class.new.unknown_operators).to eq({})
+      end
+
+      it "counts unknown keywords and ignores operators and literal values" do
+        program = Postscript.parse(
+          "mystery mystery other /mystery (other) 1 2 add",
+        )
+
+        expect(program.unknown_operators).to eq("mystery" => 2, "other" => 1)
+      end
+
+      it "walks nested procedures, arrays and dictionary values" do
+        program = Postscript.parse(
+          "mystery { mystery [other << /Value { mystery } >>] }",
+        )
+
+        expect(program.unknown_operators).to eq("mystery" => 3, "other" => 1)
+      end
+
+      it "walks dictionary keys as well as values" do
+        unknown = Postscript::Model::UnknownOperator.new(keyword: "mystery")
+        dictionary = Postscript::Model::Literals::Dictionary.new(
+          unknown => unknown,
+        )
+        program = described_class.new(body: [dictionary])
+
+        expect(program.unknown_operators).to eq("mystery" => 2)
+      end
+
+      it "counts a procedure definition once regardless of calls" do
+        program = Postscript.parse("/example { mystery } def example example")
+
+        expect(program.unknown_operators).to eq("mystery" => 1)
+      end
+
+      it "does not consume the body or retain counts between calls" do
+        program = Postscript.parse("mystery")
+        program.unknown_operators.clear
+
+        expect(program.unknown_operators).to eq("mystery" => 1)
+        expect(program.body.length).to eq(1)
+      end
+    end
+  end
 end
