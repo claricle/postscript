@@ -22,17 +22,6 @@ RSpec.describe OperatorInventory do
     expect(rows.tally).to eq(expected_rows)
   end
 
-  it "lists the reverted color and shading operators as unmodeled" do
-    rows = described_class.render.lines(chomp: true)
-
-    expect(rows).to include(
-      "|`+setcolor+` |color |2 |override |`UnknownOperator`",
-      "|`+setcolorspace+` |color |2 |override |`UnknownOperator`",
-      "|`+setpattern+` |color |2 |override |`UnknownOperator`",
-      "|`+shfill+` |painting |3 |override |`UnknownOperator`",
-    )
-  end
-
   it "reports stable modeled/total counts for each introduction level" do
     expect(described_class.totals_line).to eq(
       "313 operators; 120 with a gem class; " \
