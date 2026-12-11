@@ -238,16 +238,36 @@ RSpec.describe "postscript round-trip property" do
     end
   end
 
-  it "keeps inline DSC markers from commenting out following array elements" do
+  {
+    "Pages" => "2",
+    "BoundingBox" => "0 0 10 10",
+    "DocumentFonts" => "Helvetica",
+  }.each do |keyword, value|
+    it "emits one resolved #{keyword} entry for a deferred trailer value" do
+      source = <<~PS
+        %%#{keyword}: (atend)
+        %%EndComments
+        showpage
+        %%Trailer
+        %%#{keyword}: #{value}
+        %%EOF
+      PS
+      output = Postscript.serialize(Postscript.parse(source))
+      expect(output.lines.grep(/^%%#{keyword}:/)).to eq(
+        ["%%#{keyword}: #{value}\n"],
+      )
+    end
+  end
+
+  it "round-trips DSC markers beside their array instead of as operands" do
     source = "[\n%%BeginSetup\n1\n%%EndSetup\n] pop\nshowpage\n"
     serialized = Postscript.serialize(Postscript.parse(source))
     reparsed = Postscript.parse(serialized)
-    expected = [
-      have_attributes(keyword: "BeginSetup", text: "BeginSetup"),
-      Postscript::Model::Literals::Number.new(1),
-      have_attributes(keyword: "EndSetup", text: "EndSetup"),
-    ]
-    expect(reparsed.body.first.elements).to match(expected)
+    markers = reparsed.body.grep(Postscript::Model::Program::Section)
+    array = reparsed.body.grep(Postscript::Model::Literals::ArrayLiteral).first
+
+    expect(markers.map(&:text)).to eq(%w[BeginSetup EndSetup])
+    expect(array.elements.map(&:value)).to eq([1])
     expect(Postscript.serialize(reparsed)).to eq(serialized)
   end
 end

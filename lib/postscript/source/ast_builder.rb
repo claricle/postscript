@@ -140,7 +140,8 @@ module Postscript
         start_index = find_index(after)
         body_tokens, end_index = match_until(start_index + 1, :array_close,
                                              :array_open)
-        array = Model::Literals::ArrayLiteral.new(sub_build(body_tokens))
+        elements = sub_build(body_tokens, collected: collected)
+        array = Model::Literals::ArrayLiteral.new(elements)
         @stack.push(array)
         append_statement(array, collected)
         end_index - start_index + 1
@@ -155,7 +156,7 @@ module Postscript
                                              :dict_open)
         entries = {}
         pending_key = nil
-        sub_nodes = sub_build(body_tokens)
+        sub_nodes = sub_build(body_tokens, collected: collected)
         sub_nodes.each do |node|
           if pending_key
             entries[pending_key] = node
@@ -170,14 +171,21 @@ module Postscript
         end_index - start_index + 1
       end
 
-      def sub_build(sub_tokens)
+      def sub_build(sub_tokens, collected: nil)
         # Build a temporary AstBuilder over a sub-token-stream and
         # harvest its body. The temp builder shares no state with the
         # outer one.
         return [] if sub_tokens.empty?
 
         program = AstBuilder.new(sub_tokens).build
-        program.body
+        return program.body unless collected
+
+        # Keep DSC metadata next to the literal without passing it as an operand.
+        markers, values = program.body.partition do |node|
+          node.is_a?(Model::Program::DSCMarker)
+        end
+        markers.each { |marker| append_statement(marker, collected) }
+        values
       end
 
       def find_index(line_col)

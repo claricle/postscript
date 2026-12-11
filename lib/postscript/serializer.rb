@@ -83,6 +83,8 @@ module Postscript
         buffer << "%%#{keyword}: #{items.join(' ')}\n" unless items.empty?
       end
       program.header.comments.each do |keyword, value|
+        next if value == "(atend)" && resolved_dsc_value?(keyword)
+
         if keyword == "+"
           # Keep the orphan separate from the preceding DSC comment.
           buffer << "\n%%+ #{value}\n"
@@ -95,6 +97,17 @@ module Postscript
         end
       end
     end
+
+    def resolved_dsc_value?(keyword)
+      case keyword
+      when "Pages" then !program.header.page_count.nil?
+      when "BoundingBox" then !Array(program.header.bounding_box).empty?
+      when "HiResBoundingBox"
+        !Array(program.header.hires_bounding_box).empty?
+      else false
+      end
+    end
+    private :resolved_dsc_value?
 
     def emit_body(buffer)
       program.body.each do |statement|

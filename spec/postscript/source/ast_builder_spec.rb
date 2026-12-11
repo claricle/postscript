@@ -224,4 +224,26 @@ RSpec.describe Postscript::Source::AstBuilder do
                                                                  literal: true))
     expect(array[3]).to be_a(Postscript::Model::Literals::Procedure)
   end
+
+  {
+    "[1 0 0 1\n%%Page: 1 1\n10 20] concat" => [1, 0, 0, 1, 10, 20],
+    "[3\n%%BeginSetup\n5] 0 setdash" => [3, 5],
+  }.each do |source, values|
+    it "keeps DSC markers out of #{source.lines.last.strip} operands" do
+      body = parse(source).body
+      array = body.grep(Postscript::Model::Literals::ArrayLiteral).first
+      expect(array.elements.map(&:value)).to eq(values)
+      expect(body.grep(Postscript::Model::Program::DSCMarker).size).to eq(1)
+    end
+  end
+
+  ["<< /a \n%%Page: 1 1\n1 /b 2 >>",
+   "<< /a 1\n%%Page: 1 1\n/b 2 >>"].each do |source|
+    it "keeps dictionary values and the marker in #{source.inspect}" do
+      body = parse(source).body
+      dict = body.grep(Postscript::Model::Literals::Dictionary).first
+      expect(dict.entries.transform_values(&:value)).to eq("a" => 1, "b" => 2)
+      expect(body.grep(Postscript::Model::Program::Page).map(&:ordinal)).to eq([1])
+    end
+  end
 end
