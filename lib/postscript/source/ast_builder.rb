@@ -287,20 +287,24 @@ module Postscript
 
       def apply_dsc(token, collected)
         text = token.value.strip
-        return apply_dsc_continuation(text, token.line) if text.start_with?("+")
+        return apply_dsc_continuation(text, token.line, collected) if text.start_with?("+")
 
         @dsc_line = token.line
         @dsc_target = nil
         keyword, separator, value = text.partition(":")
         keyword = keyword.strip
         value = separator.empty? ? nil : value.strip
-        if keyword == "Page"
+        case keyword
+        when "Page"
           append_statement(Model::Program::Page.new(token.value), collected)
-        elsif Model::Program::Section::KEYWORDS.include?(keyword)
+        when *Model::Program::Section::KEYWORDS
           append_statement(Model::Program::Section.new(token.value), collected)
-        elsif (field = Model::Program::Header::RESOURCE_FIELDS[keyword])
-          @dsc_target = field
-          @header = @header.with(field => dsc_items(field, value.to_s))
+        when "PageMedia", "PageBoundingBox"
+          @dsc_target = Model::Program::DSCMarker.new(token.value)
+          append_statement(@dsc_target, collected)
+        when *Model::Program::Header::RESOURCE_FIELDS.keys
+          @dsc_target = Model::Program::Header::RESOURCE_FIELDS.fetch(keyword)
+          @header = @header.with(@dsc_target => dsc_items(@dsc_target, value.to_s))
         else
           apply_dsc_header(text, keyword, value)
         end
@@ -325,11 +329,13 @@ module Postscript
         end
       end
 
-      def apply_dsc_continuation(text, line)
+      def apply_dsc_continuation(text, line, collected)
         @dsc_target = nil unless @dsc_line && line == @dsc_line + 1
         @dsc_line = line
         value = text.delete_prefix("+").strip
         case @dsc_target
+        when Model::Program::DSCMarker
+          append_statement(Model::Program::DSCMarker.new(text), collected)
         when Symbol
           previous = @header.public_send(@dsc_target)
           continued = if previous.is_a?(Array)

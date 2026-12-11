@@ -202,6 +202,60 @@ RSpec.describe "postscript round-trip property" do
     expect(program.header.comments).to eq([["Vendor", "x"]])
   end
 
+  context "with page setup comments" do
+    let(:pages) do
+      <<~PS
+        %%Page: first 1
+        %%BeginPageSetup
+        %%PageMedia: Executive
+        %%PageBoundingBox: 26 74 514 605
+        1
+        setlinewidth
+        %%EndPageSetup
+        showpage
+        %%Page: second 2
+        %%BeginPageSetup
+        %%PageMedia: A4
+        %%PageBoundingBox: 0 0
+        %%+ 595 842
+        2
+        setlinewidth
+        %%EndPageSetup
+        showpage
+      PS
+    end
+    let(:source) do
+      "%%DocumentMedia: Executive 540 720 0 () ()\n%%EndComments\n#{pages}"
+    end
+    let(:program) { Postscript.parse(source) }
+    let(:output) { Postscript.serialize(program) }
+
+    it "keeps page metadata out of the document header" do
+      comments = [["DocumentMedia", "Executive 540 720 0 () ()"]]
+      expect(program.header.comments).to eq(comments)
+      expect(output.split("%%EndComments\n").first)
+        .not_to match(/^%%(?:Page|BeginPageSetup|EndPageSetup|\+)/)
+    end
+
+    it "preserves setup comments, continuations and code on their own page" do
+      expect(output).to include("%%EndComments\n#{pages}")
+      expect(Postscript.serialize(Postscript.parse(output))).to eq(output)
+    end
+
+    it "keeps the img.ps page setup after its page marker" do
+      source = read_fixture("ps2svg/img.ps")
+      output = Postscript.serialize(Postscript.parse(source))
+      page_comments = /^%%(?:
+        Page:|(?:Begin|End)PageSetup|PageMedia:|PageBoundingBox:
+      )/x
+      header, body = output.split("%%EndComments\n", 2)
+
+      expect(header).not_to match(page_comments)
+      expect(body.lines.grep(page_comments))
+        .to eq(source.lines.grep(page_comments))
+    end
+  end
+
   context "with a DSC document" do
     let(:source) do
       <<~PS

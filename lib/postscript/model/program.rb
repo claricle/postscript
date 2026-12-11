@@ -79,7 +79,10 @@ module Postscript
       end
 
       class Section < DSCMarker
-        KEYWORDS = %w[BeginProlog EndProlog BeginSetup EndSetup Trailer].freeze
+        KEYWORDS = %w[
+          BeginProlog EndProlog BeginSetup EndSetup
+          BeginPageSetup EndPageSetup Trailer
+        ].freeze
       end
 
       # DSC header: structured document structuring comments.
