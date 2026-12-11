@@ -279,8 +279,9 @@ module Postscript
 
       def apply_dsc(token, collected)
         text = token.value.strip
-        return apply_dsc_continuation(text) if text.start_with?("+")
+        return apply_dsc_continuation(text, token.line) if text.start_with?("+")
 
+        @dsc_line = token.line
         @dsc_target = nil
         keyword, separator, value = text.partition(":")
         keyword = keyword.strip
@@ -303,7 +304,9 @@ module Postscript
         value.scan(/\((?:\\.|[^()\n]|\g<0>)*\)|[^\s()]+/)
       end
 
-      def apply_dsc_continuation(text)
+      def apply_dsc_continuation(text, line)
+        @dsc_target = nil unless @dsc_line && line == @dsc_line + 1
+        @dsc_line = line
         value = text.delete_prefix("+").strip
         case @dsc_target
         when Symbol

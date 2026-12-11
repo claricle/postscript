@@ -84,7 +84,8 @@ module Postscript
       end
       program.header.comments.each do |keyword, value|
         if keyword == "+"
-          buffer << "%%+ #{value}\n"
+          # Keep the orphan separate from the preceding DSC comment.
+          buffer << "\n%%+ #{value}\n"
         elsif value.nil?
           buffer << "%%#{keyword}\n"
         else

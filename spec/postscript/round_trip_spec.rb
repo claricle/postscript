@@ -199,6 +199,45 @@ RSpec.describe "postscript round-trip property" do
     end
   end
 
+  {
+    "a typed header comment" => "%%Title: Example",
+    "executable code" => "0 pop",
+    "a section marker" => "%%BeginSetup",
+    "an ordinary comment" => "% separator",
+  }.each do |boundary, line|
+    context "with an orphan after #{boundary}" do
+      let(:source) do
+        <<~PS
+          %%DocumentFonts: Helvetica
+          %%+ Courier
+          #{line}
+          %%+ orphan
+          %%+ another
+          %%Vendor: first
+          #{line}
+          %%+ third
+          %%Vendor: last
+          showpage
+        PS
+      end
+
+      it "preserves orphan DSC continuations" do
+        program = Postscript.parse(source)
+        output = Postscript.serialize(program)
+        reparsed = Postscript.parse(output)
+
+        expect(reparsed.header.document_fonts).to eq(%w[Helvetica Courier])
+        comments = [
+          ["+", "orphan"], ["+", "another"], ["Vendor", "first"],
+          ["+", "third"], ["Vendor", "last"]
+        ]
+        expect(reparsed.header.comments).to eq(comments)
+        expect(reparsed.header.custom).to eq(program.header.custom)
+        expect(Postscript.serialize(reparsed)).to eq(output)
+      end
+    end
+  end
+
   it "keeps inline DSC markers from commenting out following array elements" do
     source = "[\n%%BeginSetup\n1\n%%EndSetup\n] pop\nshowpage\n"
     serialized = Postscript.serialize(Postscript.parse(source))
