@@ -12,6 +12,14 @@ module OperatorInventory
           "the gem class that models it or `UnknownOperator` when no class " \
           "is registered (the parser then yields " \
           "`Postscript::Model::UnknownOperator`)."
+  COVERAGE = "Coverage is grouped by introduction level, not cumulative " \
+             "interpreter support; modeled/total counts registered gem " \
+             "classes against vocabulary entries. The Level 2/3 vocabulary " \
+             "includes the operators listed in " \
+             "https://www.adobe.com/jp/print/postscript/pdfs/PLRM.pdf[PLRM " \
+             "3rd edition, Appendix A.1 and A.2], including compatibility " \
+             "aliases and Level 3 ProcSet operators (which require their " \
+             "respective resource)."
   TABLE_HEADER = <<~ADOC
     [cols="2,3,1,1,5",options="header"]
     |===
@@ -24,15 +32,16 @@ module OperatorInventory
       rows = keywords.map { |keyword| row(keyword) }.join("\n")
       [
         "= PostScript operator inventory", "", INTRO, "", TABLE_HEADER,
-        rows, "|===", "", totals_line, ""
+        rows, "|===", "", COVERAGE, "", totals_line, ""
       ].join("\n")
     end
 
     def totals_line
+      Postscript::Model::Operators.load_all!
       modeled = modeled_count
       "#{keywords.size} operators; #{modeled} with a gem class; " \
         "#{keywords.size - modeled} represented as UnknownOperator. " \
-        "By level: #{level_counts.join(', ')}."
+        "By introduction level (modeled/total): #{level_counts.join(', ')}."
     end
 
     def write(path = DOC)
@@ -63,19 +72,21 @@ module OperatorInventory
       "`#{klass ? klass.name : 'UnknownOperator'}`"
     end
 
-    def modeled_count
-      keywords.count { |keyword| Postscript::Model::Operators[keyword] }
+    def modeled_count(names = keywords)
+      names.count { |keyword| Postscript::Model::Operators[keyword] }
     end
 
     def level_counts
-      counts = keywords.map do |keyword|
+      groups = keywords.group_by do |keyword|
         Postscript::Model::Vocabulary.entry(keyword).level
-      end.tally
-      levels = counts.keys.compact.sort.map do |level|
-        "level #{level}: #{counts.fetch(level)}"
       end
-      levels << "unknown: #{counts.fetch(nil)}" if counts.key?(nil)
-      levels
+      levels = [1, 2, 3]
+      levels << nil if groups.key?(nil)
+      levels.map do |level|
+        names = groups.fetch(level, [])
+        label = level ? "level #{level}" : "unknown"
+        "#{label}: #{modeled_count(names)}/#{names.size}"
+      end
     end
   end
 end

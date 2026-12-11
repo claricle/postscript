@@ -10,12 +10,39 @@ RSpec.describe "data/operator_overrides.yml" do
   let(:data) { YAML.safe_load_file(path) }
   let(:operators) { data.fetch("operators") }
 
+  let(:level_two_names) do
+    %w[
+      << >> arct colorimage cshow currentblackgeneration currentcacheparams
+      currentcmykcolor currentcolor currentcolorrendering currentcolorscreen
+      currentcolorspace currentcolortransfer currentdevparams currentglobal
+      currentgstate currenthalftone currentobjectformat currentoverprint
+      currentpacking currentpagedevice currentshared currentstrokeadjust
+      currentsystemparams currentundercolorremoval currentuserparams
+      defineresource defineuserobject deletefile execform execuserobject
+      filenameforall fileposition filter findencoding findresource gcheck
+      globaldict GlobalFontDirectory glyphshow gstate ineofill infill instroke
+      inueofill inufill inustroke ISOLatin1Encoding languagelevel makepattern
+      packedarray printobject product realtime rectclip rectfill rectstroke
+      renamefile resourceforall resourcestatus revision rootfont scheck
+      selectfont serialnumber setbbox setblackgeneration setcachedevice2
+      setcacheparams setcmykcolor setcolor setcolorrendering setcolorscreen
+      setcolorspace setcolortransfer setdevparams setfileposition setglobal
+      setgstate sethalftone setobjectformat setoverprint setpacking
+      setpagedevice setpattern setshared setstrokeadjust setsystemparams
+      setucacheparams setundercolorremoval setuserparams setvmthreshold
+      shareddict SharedFontDirectory startjob uappend ucache ucachestatus
+      ueofill ufill undef undefinefont undefineresource undefineuserobject
+      upath UserObjects ustroke ustrokepath vmreclaim writeobject xshow xyshow
+      yshow
+    ]
+  end
+
   it "has a top-level operators hash" do
     expect(data).to include("operators" => be_a(Hash))
   end
 
-  it "contains exactly 44 operators" do
-    expect(operators.size).to eq(44)
+  it "contains exactly 163 operators" do
+    expect(operators.size).to eq(163)
   end
 
   it "sorts operator names alphabetically" do
@@ -50,6 +77,41 @@ RSpec.describe "data/operator_overrides.yml" do
     )
   end
 
+  it "gives new additions to the Guide a category" do
+    guide_path = File.expand_path("../../data/guide_operators.yml", __dir__)
+    guide = YAML.safe_load_file(guide_path).fetch("operators")
+    additions = operators.reject { |name, _entry| guide.key?(name) }
+    # These pre-existing overrides deliberately retain the Guide's VM gap.
+    additions = additions.except("currentglobal", "setglobal")
+
+    expect(additions.values).to all(include("categories" => be_an(Array)))
+  end
+
+  it "covers the PLRM Appendix A.2 Level 2 vocabulary" do
+    # Use the spellings in section 8.2, correcting Appendix A.2's
+    # "setcolortranfer" and "UserObject" typos.
+    expect(level_two_names.map do |name|
+      Postscript::Model::Vocabulary.level(name)
+    end)
+      .to all(eq(2))
+  end
+
+  it "covers the PLRM Appendix A.1 Level 3 systemdict and ProcSet operators" do
+    names = %w[
+      cliprestore clipsave composefont currentsmoothness findcolorrendering
+      setsmoothness shfill addglyph removeall removeglyphs beginbfchar
+      endbfchar beginbfrange endbfrange begincidchar endcidchar begincidrange
+      endcidrange begincmap endcmap begincodespacerange endcodespacerange
+      beginnotdefchar endnotdefchar beginnotdefrange endnotdefrange
+      beginrearrangedfont endrearrangedfont beginusematrix endusematrix
+      StartData usecmap usefont GetHalftoneName GetPageDeviceName
+      GetSubstituteCRD currenttrapparams settrapparams settrapzone
+    ]
+
+    expect(names.map { |name| operators.fetch(name).fetch("level") })
+      .to all(eq(3))
+  end
+
   it "allows only categories, level, and reason keys" do
     expect(operators.values.map(&:keys)).to all(
       contain_exactly("level", "reason").or(
@@ -60,7 +122,7 @@ RSpec.describe "data/operator_overrides.yml" do
 
   it "has no duplicate operator names in the raw YAML" do
     section = File.read(path).split(/^operators:\s*$/, 2).last
-    names = section.scan(/^  "?([a-z0-9]+)"?:\s*$/).flatten
+    names = section.scan(/^  (?:!!str )?"?([^"\s]+)"?:\s*$/).flatten
     expect(names.uniq.size).to eq(names.size)
   end
 end
