@@ -82,7 +82,13 @@ module Postscript
       names = family == "DeviceN" ? array(value).elements : [value]
       raise ArgumentError, "colorants must not be empty" if names.empty?
 
-      names.map { |name| name_value(name) }.freeze
+      names.map { |name| colorant_value(name) }.freeze
+    end
+
+    def colorant_value(value)
+      return value.value.dup.freeze if value.is_a?(Model::Literals::StringLiteral)
+
+      name_value(value)
     end
 
     def read_indexed(values)

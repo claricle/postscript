@@ -32,6 +32,28 @@ RSpec.describe Postscript::Model::Operators::Color do
       expect(space.hival).to eq(255)
     end
 
+    it "reads a string colorant in Separation" do
+      source = "[/Separation (Spot) /DeviceCMYK {dup 0 0 3 -1 roll}] " \
+               "setcolorspace"
+      space = Postscript.parse(source).body.last.space
+      expect(space).to have_attributes(
+        family: "Separation", colorants: ["Spot"], components: 1,
+      )
+      expect(space.alternate.family).to eq("DeviceCMYK")
+      expect(space.tint_transform).to be_a(Postscript::Model::Literals::Procedure)
+    end
+
+    it "reads string colorants in DeviceN" do
+      source = "[/DeviceN [(Cyan) (Spot)] /DeviceCMYK {pop pop 0 0 0 0}] " \
+               "setcolorspace"
+      space = Postscript.parse(source).body.last.space
+      expect(space).to have_attributes(
+        family: "DeviceN", colorants: %w[Cyan Spot], components: 2,
+      )
+      expect(space.alternate.family).to eq("DeviceCMYK")
+      expect(space.tint_transform).to be_a(Postscript::Model::Literals::Procedure)
+    end
+
     it "parses a Separation and preserves its operands through serialization" do
       source = "[/Separation /Spot /DeviceCMYK {0 exch 0 0}] " \
                "setcolorspace showpage"
