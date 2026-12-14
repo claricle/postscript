@@ -5,6 +5,63 @@ require "spec_helper"
 RSpec.describe Postscript::Model::Operators::Color do
   let(:stack) { Postscript::Source::OperandStack.new }
 
+  describe "::Setcolorspace" do
+    it "pops only the color space and exposes its model" do
+      stack.push(42)
+      name = Postscript::Model::Literals::Name.new("DeviceRGB", literal: true)
+      stack.push(name)
+      op = described_class::Setcolorspace.from_operands(stack)
+      expect(op.colorspace.family).to eq("DeviceRGB")
+      expect(op.colorspace.components).to eq(3)
+      expect(op.operand_values).to eq([name])
+      expect(stack.to_a).to eq([42])
+      expect(op).to be_frozen
+    end
+
+    it "parses a Separation and preserves its operands through serialization" do
+      source = "[/Separation /Spot /DeviceCMYK {0 exch 0 0}] " \
+               "setcolorspace showpage"
+      program = Postscript.parse(source)
+      op = program.body[-2]
+      expect(op).to be_a(described_class::Setcolorspace)
+      expect(op.colorspace.colorants).to eq(["Spot"])
+      expect(op.colorspace.tint_transform).to equal(program.body.first[3])
+      output = Postscript.serialize(program)
+      reparsed = Postscript.parse(output)
+      expect(reparsed.body[-2].colorspace).to have_attributes(
+        family: "Separation", colorants: ["Spot"], components: 1,
+      )
+      expect(Postscript.serialize(reparsed)).to eq(output)
+      expect(reparsed.body.length).to eq(program.body.length)
+    end
+
+    it "accepts a ColorSpace value when constructing an operator" do
+      name = Postscript::Model::Literals::Name.new("DeviceGray", literal: true)
+      color_space = Postscript::ColorSpace.from_literal(name)
+      op = described_class::Setcolorspace.new(colorspace: color_space)
+      expect(op.colorspace).to eq(color_space)
+      expect(op.operand).to equal(name)
+    end
+
+    it "keeps unresolved operands during parsing" do
+      program = Postscript.parse("/CustomSpace setcolorspace")
+      op = program.body.last
+      expect(op).to be_a(described_class::Setcolorspace)
+      expect(op.operand).to equal(program.body.first)
+      expect do
+        op.colorspace
+      end.to raise_error(ArgumentError, /unsupported color space/)
+      output = Postscript.serialize(program)
+      expect(output).to include("/CustomSpace\nsetcolorspace")
+    end
+
+    it "keeps a computed operand when the color space is unavailable" do
+      op = described_class::Setcolorspace.from_operands(stack)
+      expect(op.operand).to be_a(Postscript::Model::Computed)
+      expect { op.colorspace }.to raise_error(ArgumentError, /must be a Name/)
+    end
+  end
+
   describe "::Setgray" do
     it "pops the gray level" do
       stack.push(0.5)
@@ -36,6 +93,7 @@ RSpec.describe Postscript::Model::Operators::Color do
       expect(op.magenta).to eq(0.2)
       expect(op.yellow).to eq(0.3)
       expect(op.key).to eq(0.4)
+      expect(op.operand_values).to eq([0.1, 0.2, 0.3, 0.4])
     end
   end
 
@@ -48,6 +106,7 @@ RSpec.describe Postscript::Model::Operators::Color do
       expect(op.hue).to eq(0.1)
       expect(op.saturation).to eq(0.2)
       expect(op.brightness).to eq(0.3)
+      expect(op.operand_values).to eq([0.1, 0.2, 0.3])
     end
   end
 end

@@ -4,6 +4,35 @@ module Postscript
   module Model
     module Operators
       module Color
+        class Setcolorspace < Operator
+          register_as "setcolorspace", consumes: 1
+          attr_reader :operand
+
+          def initialize(colorspace:)
+            @operand = if colorspace.is_a?(Postscript::ColorSpace)
+                         colorspace.literal
+                       else
+                         colorspace
+                       end
+            freeze
+          end
+
+          # Decode on demand: parsing cannot resolve executable names or
+          # computed spaces. Their operands must still survive serialization.
+          # ColorSpace raises ArgumentError for such unresolved values.
+          def colorspace
+            Postscript::ColorSpace.from_literal(operand)
+          end
+
+          def operand_values
+            [operand]
+          end
+
+          def self.from_operands(stack)
+            new(colorspace: stack.pop)
+          end
+        end
+
         class Setgray < Operator
           register_as "setgray"
           attr_reader :gray
@@ -64,6 +93,10 @@ module Postscript
             cyan = stack.pop_number
             new(cyan: cyan, magenta: magenta, yellow: yellow, key: key)
           end
+
+          def operand_values
+            [cyan, magenta, yellow, key]
+          end
         end
 
         class Sethsbcolor < Operator
@@ -82,6 +115,10 @@ module Postscript
             saturation = stack.pop_number
             hue = stack.pop_number
             new(hue: hue, saturation: saturation, brightness: brightness)
+          end
+
+          def operand_values
+            [hue, saturation, brightness]
           end
         end
       end
