@@ -61,6 +61,22 @@ module Postscript
           end
         end
 
+        class Shfill < Operator
+          register_as "shfill", consumes: 1
+          attr_reader :shading
+
+          def initialize(shading:)
+            @shading = shading
+            freeze
+          end
+
+          def operand_values = [shading]
+
+          def self.from_operands(stack)
+            new(shading: stack.pop)
+          end
+        end
+
         class Setgray < Operator
           register_as "setgray"
           attr_reader :gray

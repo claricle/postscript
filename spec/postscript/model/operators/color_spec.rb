@@ -7,6 +7,7 @@ RSpec.describe Postscript::Model::Operators::Color do
 
   describe "::Setcolorspace" do
     it "pops only the color space and exposes its model" do
+      expect(described_class::Setcolorspace.consumes).to eq(1)
       stack.push(42)
       name = Postscript::Model::Literals::Name.new("DeviceRGB", literal: true)
       stack.push(name)
@@ -122,6 +123,49 @@ RSpec.describe Postscript::Model::Operators::Color do
       expect(described_class::Setpattern.consumes).to be_nil
       expect(op.operand_values).to eq([pattern])
       expect(stack.to_a).to eq([0.5])
+    end
+  end
+
+  describe "::Shfill" do
+    it "pops only the shading dictionary" do
+      shading = Postscript::Model::Literals::Dictionary.new
+      stack.push(42).push(shading)
+      op = described_class::Shfill.from_operands(stack)
+
+      expect(described_class::Shfill.consumes).to eq(1)
+      expect(described_class::Shfill.produces).to eq(0)
+      expect(op.shading).to equal(shading)
+      expect(op.operand_values).to eq([shading])
+      expect(stack.to_a).to eq([42])
+      expect(op).to be_frozen
+    end
+
+    it "parses a registered Level 3 operator with its shading operand" do
+      program = Postscript.parse("<< /ShadingType 2 >> shfill")
+      shading, op = program.body
+
+      expect(op).to be_a(described_class::Shfill)
+      expect(op.shading).to equal(shading)
+      expect(op.visit_name).to eq("shfill")
+      expect(op.language_level).to eq(3)
+      expect(program.unknown_operators).to be_empty
+    end
+  end
+
+  [
+    "/DeviceRGB setcolorspace",
+    "[/Indexed /DeviceRGB 1 <FF000000FF00>] setcolorspace",
+    "1 0 0 setcolor",
+    "1 0 0 << /PaintType 2 >> setpattern",
+    "<< /ShadingType 2 /Coords [0 0 100 0] >> shfill",
+  ].each do |source|
+    it "preserves every operand when round-tripping #{source}" do
+      program = Postscript.parse("#{source} showpage")
+      serialized = Postscript.serialize(program)
+      reparsed = Postscript.parse(serialized)
+
+      expect(Marshal.dump(reparsed.body)).to eq(Marshal.dump(program.body))
+      expect(Postscript.serialize(reparsed)).to eq(serialized)
     end
   end
 
