@@ -51,6 +51,7 @@ module Postscript
 
       # rubocop:disable-next Metrics/MethodLength, Metrics/AbcSize, Metrics/CyclomaticComplexity
       def consume_token(token, collected)
+        @dsc_target = nil unless token.type == :dsc
         case token.type
         when :number
           node = build_number(token)
@@ -80,7 +81,7 @@ module Postscript
         when :dict_open
           consume_dict(after: token_position(token), collected: collected)
         when :dsc
-          apply_dsc(token)
+          apply_dsc(token, collected)
           1
         when :operator
           consume_operator(token, collected)
@@ -139,7 +140,8 @@ module Postscript
         start_index = find_index(after)
         body_tokens, end_index = match_until(start_index + 1, :array_close,
                                              :array_open)
-        array = Model::Literals::ArrayLiteral.new(sub_build(body_tokens))
+        elements = sub_build(body_tokens, collected: collected)
+        array = Model::Literals::ArrayLiteral.new(elements)
         @stack.push(array)
         append_statement(array, collected)
         end_index - start_index + 1
@@ -154,7 +156,7 @@ module Postscript
                                              :dict_open)
         entries = {}
         pending_key = nil
-        sub_nodes = sub_build(body_tokens)
+        sub_nodes = sub_build(body_tokens, collected: collected)
         sub_nodes.each do |node|
           if pending_key
             entries[pending_key] = node
@@ -169,14 +171,21 @@ module Postscript
         end_index - start_index + 1
       end
 
-      def sub_build(sub_tokens)
+      def sub_build(sub_tokens, collected: nil)
         # Build a temporary AstBuilder over a sub-token-stream and
         # harvest its body. The temp builder shares no state with the
         # outer one.
         return [] if sub_tokens.empty?
 
         program = AstBuilder.new(sub_tokens).build
-        program.body
+        return program.body unless collected
+
+        # Keep DSC metadata next to the literal without passing it as an operand.
+        markers, values = program.body.partition do |node|
+          node.is_a?(Model::Program::DSCMarker)
+        end
+        markers.each { |marker| append_statement(marker, collected) }
+        values
       end
 
       def find_index(line_col)
@@ -276,8 +285,78 @@ module Postscript
         nil
       end
 
-      def apply_dsc(token)
+      def apply_dsc(token, collected)
         text = token.value.strip
+        return apply_dsc_continuation(text, token.line, collected) if text.start_with?("+")
+
+        @dsc_line = token.line
+        @dsc_target = nil
+        keyword, separator, value = text.partition(":")
+        keyword = keyword.strip
+        value = separator.empty? ? nil : value.strip
+        case keyword
+        when "Page"
+          append_statement(Model::Program::Page.new(token.value), collected)
+        when *Model::Program::Section::KEYWORDS
+          append_statement(Model::Program::Section.new(token.value), collected)
+        when "PageMedia", "PageBoundingBox", "IncludeResource"
+          @dsc_target = Model::Program::DSCMarker.new(token.value)
+          append_statement(@dsc_target, collected)
+        when *Model::Program::Header::RESOURCE_FIELDS.keys
+          @dsc_target = Model::Program::Header::RESOURCE_FIELDS.fetch(keyword)
+          @header = @header.with(@dsc_target => dsc_items(@dsc_target, value.to_s))
+        else
+          apply_dsc_header(text, keyword, value)
+        end
+      end
+
+      # Keep parenthesized DSC names (for example custom colors) as one item,
+      # including their quoting, so joining the list remains lossless.
+      def dsc_list(value)
+        value.scan(/\((?:\\.|[^()\n]|\g<0>)*\)|[^\s()]+/)
+      end
+
+      def dsc_items(field, value)
+        items = dsc_list(value)
+        return items unless field == :document_needed_resources
+
+        type, *names = items
+        return [] unless type
+        return [[type]] if names.empty?
+
+        names.each_slice(type == "procset" ? 3 : 1).map do |parts|
+          [type, *parts]
+        end
+      end
+
+      def apply_dsc_continuation(text, line, collected)
+        @dsc_target = nil unless @dsc_line && line == @dsc_line + 1
+        @dsc_line = line
+        value = text.delete_prefix("+").strip
+        case @dsc_target
+        when Model::Program::DSCMarker
+          append_statement(Model::Program::DSCMarker.new(text), collected)
+        when Symbol
+          previous = @header.public_send(@dsc_target)
+          continued = if previous.is_a?(Array)
+                        previous + dsc_items(@dsc_target, value)
+                      else
+                        "#{previous}\n#{value}"
+                      end
+          @header = @header.with(@dsc_target => continued)
+        when Integer
+          comments = @header.comments.dup
+          keyword, previous = comments[@dsc_target]
+          comments[@dsc_target] = [keyword, "#{previous}\n#{value}"]
+          @header = @header.with(comments: comments,
+                                 custom: @header.custom.merge(text => true))
+        else
+          @header = @header.with(comments: @header.comments + [["+", value]],
+                                 custom: @header.custom.merge(text => true))
+        end
+      end
+
+      def apply_dsc_header(text, keyword, value)
         case text
         when /\ABoundingBox:\s*(-?[\d.eE+-]+)\s+(-?[\d.eE+-]+)\s+(-?[\d.eE+-]+)\s+(-?[\d.eE+-]+)\z/
           @header = @header.with(bounding_box: [
@@ -289,21 +368,20 @@ module Postscript
                                    ::Regexp.last_match(1).to_f, ::Regexp.last_match(2).to_f,
                                    ::Regexp.last_match(3).to_f, ::Regexp.last_match(4).to_f
                                  ])
-        when /\ATitle:\s*(.+)\z/
-          @header = @header.with(title: ::Regexp.last_match(1))
-        when /\ACreator:\s*(.+)\z/
-          @header = @header.with(creator: ::Regexp.last_match(1))
-        when /\ACreationDate:\s*(.+)\z/
-          @header = @header.with(creation_date: ::Regexp.last_match(1))
-        when /\APages:\s*(\d+)\s+(\d+)\z/
+        when /\A(?:Title|Creator|CreationDate):/
+          @dsc_target = Model::Program::Header::TEXT_FIELDS.fetch(keyword)
+          @header = @header.with(@dsc_target => value)
+        when /\APages:\s*(\d+)(?:\s+(\d+))?\z/
           @header = @header.with(page_count: ::Regexp.last_match(1).to_i,
-                                 pages: ::Regexp.last_match(2).to_i)
+                                 pages: ::Regexp.last_match(2)&.to_i)
         when /\ALanguageLevel:\s*(\d+)\z/
           @header = @header.with(language_level: ::Regexp.last_match(1).to_i)
-        when /\AEOF/, /\AEndComments/
+        when "EOF", "EndComments"
           nil
         else
-          @header = @header.with(custom: @header.custom.merge(text => true))
+          @dsc_target = @header.comments.length unless value.nil?
+          @header = @header.with(comments: @header.comments + [[keyword, value]],
+                                 custom: @header.custom.merge(text => true))
         end
       end
     end

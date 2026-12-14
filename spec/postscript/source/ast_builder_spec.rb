@@ -51,6 +51,99 @@ RSpec.describe Postscript::Source::AstBuilder do
     expect(program.header.hires_bounding_box).to eq([0.0, 0.0, 99.5, 99.5])
   end
 
+  context "with DSC pages and sections" do
+    let(:source) do
+      <<~PS
+        %!PS-Adobe-3.0 EPSF-3.0
+        %%BoundingBox: 0 0 200 150
+        %%Title: DSC example
+        %%Pages: 2
+        %%DocumentFonts: Helvetica
+        %%+ Times-Roman Courier
+        %%DocumentNeededResources: font Helvetica
+        %%+ procset Example 1.0 0
+        %%DocumentProcessColors: Cyan Magenta
+        %%+ Yellow Black
+        %%DocumentCustomColors: (Spot Red)
+        %%+ (Spot Blue)
+        %%Vendor: first: value
+        %%+ more detail
+        %%Vendor: second value
+        %%Flag
+        %%Empty:
+        %%EndComments
+        %%BeginProlog
+        /unit { 1 } def
+        %%EndProlog
+        %%BeginSetup
+        1 setlinewidth
+        %%EndSetup
+        %%Page: (First page) 1
+        showpage
+        %%Page: second 2
+        showpage
+        %%Trailer
+        %%EOF
+      PS
+    end
+    let(:program) { parse(source) }
+
+    it "captures the typed header and continued resource lists" do
+      expect(program.header.to_h).to include(
+        bounding_box: [0.0, 0.0, 200.0, 150.0], title: "DSC example",
+        page_count: 2, pages: nil,
+        document_fonts: %w[Helvetica Times-Roman Courier],
+        document_needed_resources: [%w[font Helvetica], %w[procset Example 1.0 0]],
+        document_process_colors: %w[Cyan Magenta Yellow Black],
+        document_custom_colors: ["(Spot Red)", "(Spot Blue)"]
+      )
+    end
+
+    it "keeps unknown comment values and duplicates in order alongside custom" do
+      expect(program.header.comments).to eq([
+                                              ["Vendor", "first: value\nmore detail"], ["Vendor", "second value"],
+                                              ["Flag", nil], ["Empty", ""]
+                                            ])
+      expect(program.header.custom).to eq(
+        "Vendor: first: value" => true, "+ more detail" => true,
+        "Vendor: second value" => true, "Flag" => true, "Empty:" => true
+      )
+    end
+
+    it "records typed sections and pages among the executable statements" do
+      markers = program.body.grep(Postscript::Model::Program::DSCMarker)
+      expect(markers.map(&:keyword)).to eq(%w[
+                                             BeginProlog EndProlog BeginSetup EndSetup Page Page Trailer
+                                           ])
+      expect(markers.grep(Postscript::Model::Program::Section).length).to eq(5)
+      expect(markers.grep(Postscript::Model::Program::Page).map do |page|
+        [page.label, page.ordinal]
+      end).to eq([["(First page)", 1], ["second", 2]])
+      expect(program.body[4].keyword).to eq("EndProlog")
+      expect(program.body.last.keyword).to eq("Trailer")
+    end
+
+    it "retains the new fields when copying a header" do
+      copy = program.header.with(title: "Changed")
+      expect(copy.to_h).to eq(program.header.to_h.merge(title: "Changed"))
+      expect(copy.comments).to be_frozen
+      expect(copy.comments.first).to be_frozen
+      expect(copy.document_fonts).to be_frozen
+    end
+  end
+
+  it "keeps quoted and nested resource names together" do
+    header = parse("%%DocumentCustomColors: (Spot (Red)) (Spot Blue)\n").header
+    expect(header.document_custom_colors).to eq(["(Spot (Red))", "(Spot Blue)"])
+  end
+
+  it "does not continue a resource list across code or section boundaries" do
+    program = parse("%%DocumentFonts: Helvetica\n0 pop\n%%+ orphan\n" \
+                    "%%BeginSetup\n%%+ another\n")
+    expect(program.header.document_fonts).to eq(["Helvetica"])
+    expect(program.header.comments).to eq([["+", "orphan"], ["+", "another"]])
+  end
+
   it "builds Moveto from operands" do
     program = parse("10 20 moveto\n")
     op = program.body.last
@@ -130,5 +223,27 @@ RSpec.describe Postscript::Source::AstBuilder do
     expect(array[2]).to eq(Postscript::Model::Literals::Name.new("name",
                                                                  literal: true))
     expect(array[3]).to be_a(Postscript::Model::Literals::Procedure)
+  end
+
+  {
+    "[1 0 0 1\n%%Page: 1 1\n10 20] concat" => [1, 0, 0, 1, 10, 20],
+    "[3\n%%BeginSetup\n5] 0 setdash" => [3, 5],
+  }.each do |source, values|
+    it "keeps DSC markers out of #{source.lines.last.strip} operands" do
+      body = parse(source).body
+      array = body.grep(Postscript::Model::Literals::ArrayLiteral).first
+      expect(array.elements.map(&:value)).to eq(values)
+      expect(body.grep(Postscript::Model::Program::DSCMarker).size).to eq(1)
+    end
+  end
+
+  ["<< /a \n%%Page: 1 1\n1 /b 2 >>",
+   "<< /a 1\n%%Page: 1 1\n/b 2 >>"].each do |source|
+    it "keeps dictionary values and the marker in #{source.inspect}" do
+      body = parse(source).body
+      dict = body.grep(Postscript::Model::Literals::Dictionary).first
+      expect(dict.entries.transform_values(&:value)).to eq("a" => 1, "b" => 2)
+      expect(body.grep(Postscript::Model::Program::Page).map(&:ordinal)).to eq([1])
+    end
   end
 end
