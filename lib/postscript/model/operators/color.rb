@@ -8,11 +8,11 @@ module Postscript
           register_as "setcolorspace", consumes: 1
           attr_reader :operand
 
-          def initialize(colorspace:)
-            @operand = if colorspace.is_a?(Postscript::ColorSpace)
-                         colorspace.literal
+          def initialize(space:)
+            @operand = if space.is_a?(Postscript::ColorSpace)
+                         space.literal
                        else
-                         colorspace
+                         space
                        end
             freeze
           end
@@ -20,16 +20,44 @@ module Postscript
           # Decode on demand: parsing cannot resolve executable names or
           # computed spaces. Their operands must still survive serialization.
           # ColorSpace raises ArgumentError for such unresolved values.
-          def colorspace
+          def space
             Postscript::ColorSpace.from_literal(operand)
           end
+
+          alias colorspace space
 
           def operand_values
             [operand]
           end
 
           def self.from_operands(stack)
-            new(colorspace: stack.pop)
+            new(space: stack.pop)
+          end
+        end
+
+        class Setcolor < Operator
+          register_as "setcolor", consumes: nil
+
+          def initialize
+            freeze
+          end
+
+          def operand_values = []
+        end
+
+        class Setpattern < Operator
+          register_as "setpattern", consumes: nil
+          attr_reader :pattern
+
+          def initialize(pattern:)
+            @pattern = pattern
+            freeze
+          end
+
+          def operand_values = [pattern]
+
+          def self.from_operands(stack)
+            new(pattern: stack.pop)
           end
         end
 

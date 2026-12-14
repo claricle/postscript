@@ -18,6 +18,20 @@ RSpec.describe Postscript::Model::Operators::Color do
       expect(op).to be_frozen
     end
 
+    it "reads four components from DeviceCMYK" do
+      op = Postscript.parse("/DeviceCMYK setcolorspace").body.last
+      expect(op.space).to be_a(Postscript::ColorSpace)
+      expect(op.space.components).to eq(4)
+    end
+
+    it "reads the base and hival from Indexed" do
+      source = "[/Indexed /DeviceRGB 255 <ffffff>] setcolorspace"
+      space = Postscript.parse(source).body.last.space
+      expect(space.family).to eq("Indexed")
+      expect(space.base.family).to eq("DeviceRGB")
+      expect(space.hival).to eq(255)
+    end
+
     it "parses a Separation and preserves its operands through serialization" do
       source = "[/Separation /Spot /DeviceCMYK {0 exch 0 0}] " \
                "setcolorspace showpage"
@@ -38,7 +52,7 @@ RSpec.describe Postscript::Model::Operators::Color do
     it "accepts a ColorSpace value when constructing an operator" do
       name = Postscript::Model::Literals::Name.new("DeviceGray", literal: true)
       color_space = Postscript::ColorSpace.from_literal(name)
-      op = described_class::Setcolorspace.new(colorspace: color_space)
+      op = described_class::Setcolorspace.new(space: color_space)
       expect(op.colorspace).to eq(color_space)
       expect(op.operand).to equal(name)
     end
@@ -59,6 +73,33 @@ RSpec.describe Postscript::Model::Operators::Color do
       op = described_class::Setcolorspace.from_operands(stack)
       expect(op.operand).to be_a(Postscript::Model::Computed)
       expect { op.colorspace }.to raise_error(ArgumentError, /must be a Name/)
+    end
+  end
+
+  describe "::Setcolor" do
+    it "leaves all component literals before the operator" do
+      body = Postscript.parse("1 0 0 setcolor").body
+      expect(body[0...-1].map(&:value)).to eq([1, 0, 0])
+      expect(body.last).to be_a(described_class::Setcolor)
+      expect(body.last.operand_values).to eq([])
+      expect(described_class::Setcolor.consumes).to be_nil
+    end
+
+    it "does not pop from the parse stack" do
+      stack.push(1).push(0).push(0)
+      described_class::Setcolor.from_operands(stack)
+      expect(stack.to_a).to eq([1, 0, 0])
+    end
+  end
+
+  describe "::Setpattern" do
+    it "pops only the pattern operand" do
+      pattern = Postscript::Model::Literals::Dictionary.new
+      stack.push(0.5).push(pattern)
+      op = described_class::Setpattern.from_operands(stack)
+      expect(described_class::Setpattern.consumes).to be_nil
+      expect(op.operand_values).to eq([pattern])
+      expect(stack.to_a).to eq([0.5])
     end
   end
 

@@ -13,6 +13,8 @@ module Postscript
     attr_reader :literal, :family, :components, :alternate, :tint_transform,
                 :colorants, :base, :parameters, :high_value, :lookup
 
+    alias hival high_value
+
     def self.from_literal(literal)
       new(literal)
     end
