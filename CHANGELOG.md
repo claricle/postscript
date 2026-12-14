@@ -4,8 +4,12 @@ All notable changes to the postscript gem will be documented in this file.
 
 ## [Unreleased]
 
+Planned release: 0.3.0.
+
 ### Added
 
+* Modeled `setcolorspace`, `setcolor`, `setpattern`, and `shfill` operators,
+  including typed color spaces and parser and serializer coverage (#55, #56).
 * `Postscript::Model::Program#unknown_operators` — operators outside the
   modeled vocabulary, kept as data with corpus counts (#49).
 * Level 2/3 vocabulary expansion; modeled coverage is now reported per
@@ -16,11 +20,6 @@ All notable changes to the postscript gem will be documented in this file.
 * Seeded lexer fuzz coverage for strings, escapes, hex literals and comments
   (#46).
 * Serializer round-trip tests for nested composites (#50).
-
-### Reverted
-
-* The `setcolorspace` / `setcolor` / `setpattern` / `shfill` operator models
-  (#47) were reverted in #51 because they broke `main`.
 
 ## [0.2.2] — 2026-11-23
 
