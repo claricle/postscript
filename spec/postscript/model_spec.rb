@@ -20,6 +20,17 @@ RSpec.describe Postscript::Model do
   end
 
   describe Postscript::Model::Program do
+    it "preserves immutable DSC comments when extending the program" do
+      program = Postscript.parse("%%Title: Example\n1")
+      extended = program.append(program.body.first).concat(program.body)
+      comments = extended.dsc_comments
+
+      expect(comments).to eq(program.dsc_comments)
+      expect(comments).to be_frozen
+      expect(comments.first).to be_frozen
+      expect(comments.first.text).to be_frozen
+    end
+
     describe "#unknown_operators" do
       it "returns an empty hash for an empty program" do
         expect(described_class.new.unknown_operators).to eq({})

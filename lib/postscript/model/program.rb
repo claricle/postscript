@@ -7,24 +7,37 @@ module Postscript
     # literal (Number/Name/String/Array/Procedure/Dictionary) or an
     # Operator instance.
     class Program
-      attr_reader :header, :body
+      attr_reader :header, :body, :dsc_comments
 
-      def initialize(header: Header.new, body: [])
+      def initialize(header: Header.new, body: [], dsc_comments: [])
         @header = header
         @body = body
+        @dsc_comments = dsc_comments.dup.freeze
         freeze
       end
 
       def with(header: nil, body: nil)
-        Program.new(header: header || @header, body: body || @body)
+        Program.new(header: header || @header, body: body || @body,
+                    dsc_comments: @dsc_comments)
       end
 
       def append(statement)
-        Program.new(header: @header, body: @body + [statement])
+        with(body: @body + [statement])
       end
 
       def concat(statements)
-        Program.new(header: @header, body: @body + statements)
+        with(body: @body + statements)
+      end
+
+      # Position is the index of the next body statement, or body.size at EOF.
+      class DscComment
+        attr_reader :text, :position
+
+        def initialize(text:, position:)
+          @text = text.dup.freeze
+          @position = position
+          freeze
+        end
       end
 
       # Counts stored unknown-operator nodes, including literal containers.

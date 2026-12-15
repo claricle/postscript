@@ -41,6 +41,21 @@ RSpec.describe Postscript::Source::AstBuilder do
     expect(program.body.map { |node| node.map(&:value) }).to eq([[1], [2], [3], [4]])
   end
 
+  it "keeps raw DSC comments in order at the next statement's index" do
+    program = parse(<<~PS)
+      %%Title: Example
+      %%Custom: repeated
+      /Helvetica findfont
+      %%Custom: repeated
+      pop
+      %%EOF
+    PS
+    expect(program.dsc_comments.map { |c| [c.text, c.position] }).to eq(
+      [["%%Title: Example", 0], ["%%Custom: repeated", 0],
+       ["%%Custom: repeated", 2], ["%%EOF", program.body.size]],
+    )
+  end
+
   it "captures BoundingBox in header" do
     program = parse("%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 100 100\nshowpage\n")
     expect(program.header.bounding_box).to eq([0.0, 0.0, 100.0, 100.0])

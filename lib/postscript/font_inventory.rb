@@ -9,8 +9,7 @@ module Postscript
   # standard font). font_type and cid_font_type retain the declared numbers,
   # or nil when unknown. Embedding takes precedence over references.
   #
-  # DSC comments survive in header.custom, without body positions, so resource
-  # types are associated by dictionary names, never by comment proximity.
+  # Resource boundaries supply names for otherwise anonymous dictionaries.
   class FontInventory
     STANDARD_14 = %w[
       Courier Courier-Bold Courier-Oblique Courier-BoldOblique
@@ -31,8 +30,7 @@ module Postscript
     end
 
     def call
-      scan_comments
-      scan_sequence(@program.body)
+      scan_program
       @fonts.values.sort_by(&:name).each(&:freeze).freeze
     end
 
@@ -55,25 +53,52 @@ module Postscript
       )
     end
 
-    def scan_comments
-      needed = false
-      @program.header.custom.each_key do |comment|
-        case comment
-        when /\ADocumentNeededResources:\s*(.*)\z/
-          needed = true
-          needed_resources(Regexp.last_match(1))
-        when /\A\+\s*(.*)\z/
-          needed_resources(Regexp.last_match(1)) if needed
-        else
-          needed = false
-          embedded_resource(comment)
-        end
+    # Only resource boundaries split a sequence. Other DSC comments may
+    # appear between an operator and its operands.
+    def scan_program
+      resources = []
+      start = 0
+      each_resource_boundary do |position, text|
+        scan_sequence(@program.body[start...position], resources.last)
+        start = position
+        update_resources(resources, text)
+      end
+      scan_sequence(@program.body[start..], resources.last)
+    end
+
+    def each_resource_boundary
+      needed_at = nil
+      @program.dsc_comments.each do |comment|
+        text = comment.text.strip
+        needed_at = scan_needed(text, comment.position, needed_at)
+        next unless text.match?(/\A%%(?:Begin|End)(?:Resource|Font)\b/)
+
+        yield comment.position, text
       end
     end
 
-    def embedded_resource(comment)
-      resource = comment.match(/\ABeginResource:\s+(?:font|CIDFont)\s+(\S+)/)
-      record(resource[1], embedded: true) if resource
+    def scan_needed(text, position, needed_at)
+      case text
+      when /\A%%DocumentNeededResources:\s*(.*)\z/
+        needed_resources(Regexp.last_match(1))
+        position
+      when /\A%%\+\s*(.*)\z/
+        return unless position == needed_at
+
+        needed_resources(Regexp.last_match(1))
+        position
+      end
+    end
+
+    def update_resources(resources, text)
+      if text.start_with?("%%End")
+        resources.pop
+      else
+        name = text[/\A%%BeginResource:\s*(?:font|CIDFont)\s+(\S+)/, 1] ||
+          text[/\A%%BeginFont:\s*(\S+)/, 1]
+        resources << name
+        record(name, embedded: true)
+      end
     end
 
     def needed_resources(text)
@@ -85,14 +110,16 @@ module Postscript
 
     # Track lexical dictionary scopes, not the execution stack. This keeps
     # nested FontInfo/Private dictionaries from supplying the parent's type.
-    def scan_sequence(nodes)
+    def scan_sequence(nodes, resource = nil)
       scopes = [{}]
       nodes.each_with_index do |node, index|
-        scan_scope(node, scopes)
-        scan_node(node)
+        scan_scope(node, scopes) { exchanged_name(nodes, index) || resource }
+        scan_node(node, resource)
         scan_operator(nodes, index)
       end
-      scopes.each { |entries| scan_font_dictionary(entries) }
+      scopes.each do |entries|
+        scan_font_dictionary(entries, resource: resource)
+      end
     end
 
     def scan_scope(node, scopes)
@@ -100,13 +127,28 @@ module Postscript
       when Model::Operators::Dictionary::Begin
         scopes << {}
       when Model::Operators::Dictionary::End
-        scan_font_dictionary(scopes.pop) if scopes.length > 1
+        return if scopes.length == 1
+
+        entries = scopes.pop
+        resource = yield if scopes.one?
+        scan_font_dictionary(entries, resource: resource)
       when Model::Operators::Dictionary::Def
         scopes.last[literal_name(node.key)] = node.value
       end
     end
 
-    def scan_node(node)
+    # currentdict end /Name exch definefont
+    def exchanged_name(nodes, index)
+      return unless nodes[index + 2].is_a?(Model::Operators::Stack::Exch)
+
+      op = nodes[index + 3]
+      return unless op.is_a?(Model::UnknownOperator)
+      return unless op.keyword == "definefont"
+
+      literal_name(nodes[index + 1])
+    end
+
+    def scan_node(node, resource = nil)
       case node
       when Model::Operators::Font::Findfont
         record(literal_name(node.name))
@@ -115,7 +157,7 @@ module Postscript
       when Model::Literals::ArrayLiteral
         scan_sequence(node.elements)
       when Model::Literals::Dictionary
-        scan_font_dictionary(node.entries)
+        scan_font_dictionary(node.entries, resource: resource)
         node.entries.each_value { |value| scan_node(value) }
       end
     end
@@ -135,9 +177,12 @@ module Postscript
     end
 
     def defined_font(name, operand)
-      return unless operand.is_a?(Model::Literals::Dictionary)
-
-      scan_font_dictionary(operand.entries, name: name)
+      case operand
+      when Model::Literals::Dictionary
+        scan_font_dictionary(operand.entries, name: name)
+      when Model::Operators::Stack::Exch
+        record(name, embedded: true)
+      end
     end
 
     def font_scale?(node)
@@ -145,15 +190,18 @@ module Postscript
         node.is_a?(Model::Literals::ArrayLiteral)
     end
 
-    def scan_font_dictionary(entries, name: nil)
+    def scan_font_dictionary(entries, name: nil, resource: nil)
       font_type = number(entries["FontType"])
       cid_font_type = number(entries["CIDFontType"])
       return if name.nil? && font_type.nil? && cid_font_type.nil?
 
-      name ||= literal_name(entries["CIDFontName"]) ||
-        literal_name(entries["FontName"])
+      name ||= dictionary_name(entries) || resource
       record(name, embedded: true, font_type: font_type,
                    cid_font_type: cid_font_type)
+    end
+
+    def dictionary_name(entries)
+      literal_name(entries["CIDFontName"]) || literal_name(entries["FontName"])
     end
 
     def literal_name(node)

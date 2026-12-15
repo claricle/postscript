@@ -74,6 +74,39 @@ RSpec.describe Postscript::FontInventory do
     expect(inventory(source)).to match_array(expected)
   end
 
+  it "uses resource boundaries to name anonymous font declarations" do
+    source = <<~PS
+      %%BeginResource: font First
+      10 dict begin /FontType 1 def currentdict end
+      %%EndResource
+      /FontType 99 def
+      %%BeginFont: Second
+      /FontType 42 def
+      %%EndFont
+      /First findfont
+    PS
+    expected = [font("First", :embedded, font_type: 1),
+                font("Second", :embedded, font_type: 42)]
+    expect(inventory(source)).to eq(expected)
+  end
+
+  it "ends a needed resources continuation at an intervening statement" do
+    expect(inventory(<<~PS)).to eq([font("Needed", :referenced)])
+      %%DocumentNeededResources: font Needed
+      showpage
+      %%+ font Unrelated
+    PS
+  end
+
+  it "recognizes a font registered by exchanging a dictionary and name" do
+    source = <<~PS
+      10 dict begin /FontType 42 def currentdict end
+      /Registered exch definefont
+    PS
+    expected = [font("Registered", :embedded, font_type: 42)]
+    expect(inventory(source)).to eq(expected)
+  end
+
   it "gives embedding precedence over a standard-14 name" do
     source = <<~PS
       /Helvetica findfont
