@@ -86,6 +86,28 @@ RSpec.describe Postscript::FontInventory do
     expect(inventory(source)).to eq(expected)
   end
 
+  it "reads a parenthesized needed font as one name" do
+    expect(inventory(<<~PS)).to eq([font("Foo Bar", :referenced)])
+      %%DocumentNeededResources: font (Foo Bar)
+    PS
+  end
+
+  it "mixes bare and parenthesized names on needed resource lines" do
+    source = <<~'PS'
+      %%DocumentNeededResources: font Plain (Helvetica) (Foo  Bar) Other
+      %%+ CIDFont (Family (Bold)) (Face\) One)
+    PS
+    expected = [
+      font("Face) One", :referenced),
+      font("Family (Bold)", :referenced),
+      font("Foo  Bar", :referenced),
+      font("Helvetica", :'standard-14'),
+      font("Other", :referenced),
+      font("Plain", :referenced),
+    ]
+    expect(inventory(source)).to eq(expected)
+  end
+
   it "reads needed resources deferred to the trailer" do
     expect(inventory(<<~PS)).to eq([font("TrailerFont", :referenced)])
       %%DocumentNeededResources: (atend)

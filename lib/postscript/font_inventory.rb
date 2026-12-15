@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "strscan"
+
 module Postscript
   # Static font declarations in a parsed program; does not execute PostScript
   # or resolve computed names. Procedures are inspected whether called or not.
@@ -102,10 +104,32 @@ module Postscript
     end
 
     def needed_resources(text)
-      kind, *names = text.split
-      return unless %w[font CIDFont].include?(kind)
+      fields = StringScanner.new(text)
+      return unless fields.skip(/(?:font|CIDFont)(?=\s)/)
 
-      names.each { |name| record(name) }
+      while fields.skip(/\s+/)
+        name = fields.skip(/\(/) ? dsc_text(fields) : fields.scan(/\S+/)
+        break unless name
+
+        record(name)
+      end
+    end
+
+    # DSC text can contain nested parentheses and escaped delimiters.
+    def dsc_text(fields)
+      start = fields.pos
+      depth = 1
+      while fields.skip_until(/\\.|[()]/)
+        case fields.matched
+        when "(" then depth += 1
+        when ")" then depth -= 1
+        end
+        break if depth.zero?
+      end
+      return unless depth.zero?
+
+      raw = fields.string.byteslice(start...(fields.pos - 1))
+      Source::Lexer.decode_string(raw)
     end
 
     # Track only statically bound dictionaries within this sequence. A
