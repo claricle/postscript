@@ -186,32 +186,53 @@ module Postscript
     end
     private_constant :Dictionaries
 
-    def scan_sequence(nodes, resource = nil)
+    def scan_sequence(nodes, resource = nil, internal: false)
       dictionaries = Dictionaries.new(nodes)
+      components = font_components(nodes)
       nodes.each_with_index do |node, index|
         dictionaries.visit(node, index) do |entries|
           name = resource if dictionaries.scopes.one?
-          scan_font_dictionary(entries, resource: name)
+          scan_font_dictionary(entries, resource: name) unless internal
         end
-        scan_node(node, resource)
+        scan_node(node, resource,
+                  internal: internal || components.include?(node))
         scan_operator(nodes, index, dictionaries)
       end
+      scan_open_scopes(dictionaries, resource) unless internal
+    end
+
+    def scan_open_scopes(dictionaries, resource)
       dictionaries.scopes.each do |scope|
         scan_font_dictionary(scope.bindings, resource: resource)
       end
     end
 
-    def scan_node(node, resource = nil)
+    # Def operands also appear earlier in the sequence. Identify FDArray
+    # values before walking them: their dictionaries are CIDFont components,
+    # not independently embedded fonts. Explicit uses still get inspected.
+    def font_components(nodes)
+      nodes.grep(Model::Operators::Dictionary::Def).filter_map do |node|
+        node.value if literal_name(node.key) == "FDArray"
+      end
+    end
+
+    def scan_node(node, resource = nil, internal: false)
       case node
       when Model::Operators::Font::Findfont
         record(literal_name(node.name))
       when Model::Literals::Procedure
-        scan_sequence(node.body)
+        scan_sequence(node.body, internal: internal)
       when Model::Literals::ArrayLiteral
-        scan_sequence(node.elements)
+        scan_sequence(node.elements, internal: internal)
       when Model::Literals::Dictionary
-        scan_font_dictionary(node.entries, resource: resource)
-        node.entries.each_value { |value| scan_node(value) }
+        scan_font_dictionary(node.entries, resource: resource) unless internal
+        scan_dictionary_values(node.entries, internal)
+      end
+    end
+
+    def scan_dictionary_values(entries, internal)
+      entries.each do |key, value|
+        scan_node(value, internal: internal || key == "FDArray")
       end
     end
 

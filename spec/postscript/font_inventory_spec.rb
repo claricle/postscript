@@ -27,6 +27,49 @@ RSpec.describe Postscript::FontInventory do
     expect(inventory(read_fixture("fonts/cid.ps"))).to eq(expected)
   end
 
+  it "excludes FDArray dictionaries built with begin and end" do
+    expected = [font("Ryumin-Light", :embedded, font_type: 9, cid_font_type: 0)]
+    expect(inventory(read_fixture("fonts/cid_fdarray.ps"))).to eq(expected)
+  end
+
+  it "excludes inline FDArray dictionaries" do
+    source = <<~PS
+      %%BeginResource: CIDFont X
+      << /CIDFontName /X /CIDFontType 0 /FontType 9
+         /FDArray [ << /FontName /X-Sub /FontType 1 >> ]
+      >> /CIDFont defineresource pop
+      %%EndResource
+    PS
+    expected = [font("X", :embedded, font_type: 9, cid_font_type: 0)]
+    expect(inventory(source)).to eq(expected)
+  end
+
+  it "keeps FDArray references visible without borrowing internal types" do
+    source = <<~PS
+      << /CIDFontName /X /CIDFontType 0 /FontType 9
+         /FDArray [ << /FontName /X-Sub /FontType 1
+                      /setup { /X-Sub findfont } >> ] >>
+      /FDArray [
+        14 dict begin /FontName /Internal def /FontType 1 def
+          /setup { /Selected 12 selectfont } def currentdict end
+      ] def
+    PS
+    expected = [font("Selected", :referenced),
+                font("X", :embedded, font_type: 9, cid_font_type: 0),
+                font("X-Sub", :referenced)]
+    expect(inventory(source)).to eq(expected)
+  end
+
+  it "keeps explicit registrations and dictionaries in other arrays embedded" do
+    source = <<~PS
+      /FDArray [ /Registered << /FontType 3 >> definefont pop ] def
+      [ << /FontName /Independent /FontType 1 >> ]
+    PS
+    expected = [font("Independent", :embedded, font_type: 1),
+                font("Registered", :embedded, font_type: 3)]
+    expect(inventory(source)).to eq(expected)
+  end
+
   it "collects selectfont, findfont and needed resource references once" do
     source = <<~PS
       %%DocumentNeededResources: font Needed Other
