@@ -113,8 +113,9 @@ module Postscript
     def scan_sequence(nodes, resource = nil)
       scopes = [{}]
       nodes.each_with_index do |node, index|
-        scan_scope(node, scopes) { exchanged_name(nodes, index) || resource }
-        scan_node(node, resource)
+        name = exchanged_name(nodes, index) || resource
+        scan_scope(node, scopes, name)
+        scan_node(node, name)
         scan_operator(nodes, index)
       end
       scopes.each do |entries|
@@ -122,7 +123,7 @@ module Postscript
       end
     end
 
-    def scan_scope(node, scopes)
+    def scan_scope(node, scopes, resource)
       case node
       when Model::Operators::Dictionary::Begin
         scopes << {}
@@ -130,14 +131,13 @@ module Postscript
         return if scopes.length == 1
 
         entries = scopes.pop
-        resource = yield if scopes.one?
-        scan_font_dictionary(entries, resource: resource)
+        scan_font_dictionary(entries, resource: scopes.one? ? resource : nil)
       when Model::Operators::Dictionary::Def
         scopes.last[literal_name(node.key)] = node.value
       end
     end
 
-    # currentdict end /Name exch definefont
+    # Both currentdict end and << ... >> can precede /Name exch definefont.
     def exchanged_name(nodes, index)
       return unless nodes[index + 2].is_a?(Model::Operators::Stack::Exch)
 

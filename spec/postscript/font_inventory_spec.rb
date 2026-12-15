@@ -107,6 +107,16 @@ RSpec.describe Postscript::FontInventory do
     expect(inventory(source)).to eq(expected)
   end
 
+  it "retains the inline font type and descendant across exch definefont" do
+    source = <<~PS
+      << /FontType 0 /FMapType 2 /FDepVector [/KozMin findfont]
+         /Encoding [0] >> /T0 exch definefont pop
+    PS
+    expected = [font("KozMin", :referenced),
+                font("T0", :embedded, font_type: 0)]
+    expect(inventory(source)).to eq(expected)
+  end
+
   it "gives embedding precedence over a standard-14 name" do
     source = <<~PS
       /Helvetica findfont
