@@ -1,0 +1,151 @@
+# frozen_string_literal: true
+
+require "spec_helper"
+
+RSpec.describe Postscript::FontInventory do
+  def inventory(source)
+    described_class.call(Postscript.parse(source)).map(&:to_h)
+  end
+
+  def font(name, classification, font_type: nil, cid_font_type: nil)
+    { name: name, classification: classification, font_type: font_type,
+      cid_font_type: cid_font_type }
+  end
+
+  it "classifies a file with only findfont Helvetica as standard-14" do
+    expected = [font("Helvetica", :'standard-14')]
+    expect(inventory(read_fixture("fonts/helvetica.ps"))).to eq(expected)
+  end
+
+  it "reports an embedded Type 1 resource even when also referenced" do
+    expected = [font("InventoryTypeOne", :embedded, font_type: 1)]
+    expect(inventory(read_fixture("fonts/type1.ps"))).to eq(expected)
+  end
+
+  it "reports a CID resource and its distinct CIDFontType declaration" do
+    expected = [font("InventoryCID", :embedded, cid_font_type: 0)]
+    expect(inventory(read_fixture("fonts/cid.ps"))).to eq(expected)
+  end
+
+  it "collects selectfont, findfont and needed resource references once" do
+    source = <<~PS
+      %%DocumentNeededResources: font Needed Other
+      %%+ font Continued
+      %%+ procset NotAFont 1.0 0
+      /Other findfont
+      /Selected 12 selectfont
+      /MatrixFont [1 0 0 1 0 0] selectfont
+      /Other findfont
+    PS
+    expected = %w[Continued MatrixFont Needed Other Selected].map do |name|
+      font(name, :referenced)
+    end
+    expect(inventory(source)).to eq(expected)
+  end
+
+  it "reads needed resources deferred to the trailer" do
+    expect(inventory(<<~PS)).to eq([font("TrailerFont", :referenced)])
+      %%DocumentNeededResources: (atend)
+      %%Trailer
+      %%DocumentNeededResources: font TrailerFont
+    PS
+  end
+
+  it "ignores unrelated DSC continuations and resource kinds" do
+    expect(inventory(<<~PS)).to eq([font("Actual", :embedded)])
+      %%DocumentNeededResources: procset Utilities 1.0 0
+      %%Title: Test
+      %%+ font Unrelated
+      %%BeginResource: procset Utilities
+      %%BeginResource: font Actual
+    PS
+  end
+
+  it "recognizes exactly the standard-14 font names" do
+    names = %w[
+      Courier Courier-Bold Courier-Oblique Courier-BoldOblique
+      Helvetica Helvetica-Bold Helvetica-Oblique Helvetica-BoldOblique
+      Times-Roman Times-Bold Times-Italic Times-BoldItalic Symbol ZapfDingbats
+    ]
+    source = names.map { |name| "/#{name} findfont" }.join("\n")
+    source += "\n/HelveticaNeue findfont"
+    expected = names.map { |name| font(name, :'standard-14') }
+    expected << font("HelveticaNeue", :referenced)
+    expect(inventory(source)).to match_array(expected)
+  end
+
+  it "gives embedding precedence over a standard-14 name" do
+    source = <<~PS
+      /Helvetica findfont
+      /Helvetica << /FontName /Helvetica /FontType 42 /sfnts [] >> definefont
+    PS
+    expected = [font("Helvetica", :embedded, font_type: 42)]
+    expect(inventory(source)).to eq(expected)
+  end
+
+  it "discovers inline dictionaries and definefont names without DSC" do
+    source = <<~PS
+      << /FontName /Declared /FontType 1 >>
+      /Registered << /FontType 42 >> definefont
+      /Untyped << >> definefont
+    PS
+    expected = [
+      font("Declared", :embedded, font_type: 1),
+      font("Registered", :embedded, font_type: 42),
+      font("Untyped", :embedded),
+    ]
+    expect(inventory(source)).to eq(expected)
+  end
+
+  it "keeps types associated with their own dictionary names" do
+    source = <<~PS
+      10 dict begin /FontName /First def
+        /FontType 1 def
+        /Private 2 dict begin /FontType 99 def currentdict end def
+      currentdict end
+      10 dict begin /FontType 42 def /FontName /Second def currentdict end
+      << /CIDFontType 2 /CIDFontName /CID >>
+    PS
+    expected = [
+      font("CID", :embedded, cid_font_type: 2),
+      font("First", :embedded, font_type: 1),
+      font("Second", :embedded, font_type: 42),
+    ]
+    expect(inventory(source)).to eq(expected)
+  end
+
+  it "walks nested procedures, arrays and dictionary values" do
+    source = <<~PS
+      /setup { /ProcFont findfont } def
+      setup
+      [ { /ArrayFont 10 selectfont } ]
+      << /setup { /DictFont findfont } >>
+    PS
+    expected = %w[ArrayFont DictFont ProcFont].map do |name|
+      font(name, :referenced)
+    end
+    expect(inventory(source)).to eq(expected)
+  end
+
+  it "ignores unrelated literals, comments and computed names" do
+    expect(inventory(<<~PS)).to eq([])
+      % /CommentFont findfont
+      (/StringFont findfont) pop
+      /NotAFont pop
+      << /FontName /JustMetadata >>
+      /Unknown load findfont
+    PS
+  end
+
+  it "returns immutable results without changing the parsed program" do
+    program = Postscript.parse("/Helvetica findfont")
+    before = Postscript.serialize(program)
+    result = described_class.call(program)
+
+    expect(result).to be_frozen
+    expect(result.first).to be_frozen
+    expect(result.first.name).to be_frozen
+    expect(Postscript.serialize(program)).to eq(before)
+    expect(described_class.call(program)).to eq(result)
+  end
+end
