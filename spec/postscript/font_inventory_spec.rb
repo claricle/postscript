@@ -98,6 +98,58 @@ RSpec.describe Postscript::FontInventory do
     PS
   end
 
+  it "resolves a named dictionary populated before definefont" do
+    source = <<~PS
+      /MyT3 10 dict def
+      MyT3 begin
+        /FontType 3 def
+        /FontMatrix [1 0 0 1 0 0] def
+        /BuildChar { pop pop } def
+      end
+      /MyT3 MyT3 definefont pop
+    PS
+    expect(inventory(source)).to eq([font("MyT3", :embedded, font_type: 3)])
+  end
+
+  it "registers the dictionary kept by dup across begin and end" do
+    source = <<~PS
+      /T3 10 dict dup begin
+        /FontType 3 def /BuildChar { pop pop } def
+      end definefont pop
+    PS
+    expect(inventory(source)).to eq([font("T3", :embedded, font_type: 3)])
+  end
+
+  it "uses the registered name of a bound inline dictionary" do
+    source = <<~PS
+      /F << /FontType 3 /BuildChar { pop pop } >> def
+      /MyF F definefont pop
+    PS
+    expect(inventory(source)).to eq([font("MyF", :embedded, font_type: 3)])
+  end
+
+  it "keeps a re-encoded standard font and its derivative external" do
+    source = <<~PS
+      /Helvetica findfont dup length dict begin
+      { 1 index /FID ne {def} {pop pop} ifelse } forall
+      /Encoding ISOLatin1Encoding def
+      currentdict end
+      /Helvetica-ISO exch definefont pop
+    PS
+    expected = [font("Helvetica", :'standard-14'),
+                font("Helvetica-ISO", :referenced)]
+    expect(inventory(source)).to eq(expected)
+  end
+
+  it "lists needed CIDFont resources including continuations" do
+    source = <<~PS
+      %%DocumentNeededResources: CIDFont Ryumin-Light
+      %%+ CIDFont KozMin
+    PS
+    expected = [font("KozMin", :referenced), font("Ryumin-Light", :referenced)]
+    expect(inventory(source)).to eq(expected)
+  end
+
   it "recognizes a font registered by exchanging a dictionary and name" do
     source = <<~PS
       10 dict begin /FontType 42 def currentdict end

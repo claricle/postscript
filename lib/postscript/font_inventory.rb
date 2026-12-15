@@ -103,49 +103,102 @@ module Postscript
 
     def needed_resources(text)
       kind, *names = text.split
-      return unless kind == "font"
+      return unless %w[font CIDFont].include?(kind)
 
       names.each { |name| record(name) }
     end
 
-    # Track lexical dictionary scopes, not the execution stack. This keeps
-    # nested FontInfo/Private dictionaries from supplying the parent's type.
+    # Track only statically bound dictionaries within this sequence. A
+    # procedure or array gets its own scopes so its defs cannot leak out.
+    class Dictionaries
+      Scope = Struct.new(:bindings, :start, :copied)
+      attr_reader :scopes, :closed
+
+      def initialize(nodes)
+        @nodes = nodes
+        @scopes = [Scope.new({})]
+      end
+
+      def visit(node, index)
+        case node
+        when Model::Operators::Dictionary::Begin
+          open_scope(index)
+        when Model::Operators::Dictionary::End
+          @closed = nil
+          return if scopes.one?
+
+          @closed = scopes.pop
+          yield closed.bindings
+        when Model::Operators::Dictionary::Def
+          bind(node)
+        end
+      end
+
+      def lookup(node)
+        return unless node.is_a?(Model::UnknownOperator)
+
+        scope = scopes.reverse_each.find { |s| s.bindings.key?(node.keyword) }
+        value = scope&.bindings&.fetch(node.keyword)
+        value if value.is_a?(Hash)
+      end
+
+      # /Name size dict dup begin ... end definefont
+      def retained_name
+        start = closed&.start
+        return unless start && start >= 4
+        return unless @nodes[start - 1].is_a?(Model::Operators::Stack::Dup)
+        return unless @nodes[start - 2].is_a?(Model::Operators::Dictionary::Dict)
+
+        @nodes[start - 4]
+      end
+
+      private
+
+      def open_scope(index)
+        entries = lookup(@nodes[index - 1]) if index.positive?
+        scopes << Scope.new(entries || {}, index, copied_font?(index))
+      end
+
+      def bind(node)
+        return unless node.key.is_a?(Model::Literals::Name)
+
+        scopes.last.bindings[node.key.value] = binding_value(node.value)
+      end
+
+      def binding_value(value)
+        case value
+        when Model::Literals::Dictionary then value.entries.dup
+        when Model::Computed then {} if value.operator_keyword == "dict"
+        else value
+        end
+      end
+
+      def copied_font?(index)
+        return false if index < 4
+        return false unless @nodes[index + 1].is_a?(Model::Literals::Procedure)
+
+        # A re-encoding copies a supplied font via { ... } forall.
+        operators = @nodes[index - 4, 7].filter_map do |node|
+          node.keyword if node.respond_to?(:keyword)
+        end
+        operators == %w[findfont dup length dict begin forall]
+      end
+    end
+    private_constant :Dictionaries
+
     def scan_sequence(nodes, resource = nil)
-      scopes = [{}]
+      dictionaries = Dictionaries.new(nodes)
       nodes.each_with_index do |node, index|
-        name = exchanged_name(nodes, index) || resource
-        scan_scope(node, scopes, name)
-        scan_node(node, name)
-        scan_operator(nodes, index)
+        dictionaries.visit(node, index) do |entries|
+          name = resource if dictionaries.scopes.one?
+          scan_font_dictionary(entries, resource: name)
+        end
+        scan_node(node, resource)
+        scan_operator(nodes, index, dictionaries)
       end
-      scopes.each do |entries|
-        scan_font_dictionary(entries, resource: resource)
+      dictionaries.scopes.each do |scope|
+        scan_font_dictionary(scope.bindings, resource: resource)
       end
-    end
-
-    def scan_scope(node, scopes, resource)
-      case node
-      when Model::Operators::Dictionary::Begin
-        scopes << {}
-      when Model::Operators::Dictionary::End
-        return if scopes.length == 1
-
-        entries = scopes.pop
-        scan_font_dictionary(entries, resource: scopes.one? ? resource : nil)
-      when Model::Operators::Dictionary::Def
-        scopes.last[literal_name(node.key)] = node.value
-      end
-    end
-
-    # Both currentdict end and << ... >> can precede /Name exch definefont.
-    def exchanged_name(nodes, index)
-      return unless nodes[index + 2].is_a?(Model::Operators::Stack::Exch)
-
-      op = nodes[index + 3]
-      return unless op.is_a?(Model::UnknownOperator)
-      return unless op.keyword == "definefont"
-
-      literal_name(nodes[index + 1])
     end
 
     def scan_node(node, resource = nil)
@@ -162,27 +215,46 @@ module Postscript
       end
     end
 
-    def scan_operator(nodes, index)
+    def scan_operator(nodes, index, dictionaries)
       node = nodes[index]
       return unless node.is_a?(Model::UnknownOperator) && index >= 2
 
-      name = literal_name(nodes[index - 2])
-      operand = nodes[index - 1]
       case node.keyword
       when "selectfont"
-        record(name) if font_scale?(operand)
+        record(literal_name(nodes[index - 2])) if font_scale?(nodes[index - 1])
       when "definefont"
-        defined_font(name, operand)
+        register_font(nodes, index, dictionaries)
       end
     end
 
-    def defined_font(name, operand)
+    def register_font(nodes, index, dictionaries)
+      key = nodes[index - 2]
+      operand = nodes[index - 1]
+      case operand
+      when Model::Operators::Dictionary::End
+        key = dictionaries.retained_name
+      when Model::Operators::Stack::Exch
+        return if index < 3
+
+        operand = nodes[index - 3]
+      end
+      name = literal_name(key)
+      defined_font(name, operand, dictionaries) if name
+    end
+
+    def defined_font(name, operand, dictionaries)
       case operand
       when Model::Literals::Dictionary
-        scan_font_dictionary(operand.entries, name: name)
-      when Model::Operators::Stack::Exch
-        record(name, embedded: true)
+        entries = operand.entries
+      when Model::Operators::Dictionary::End
+        scope = dictionaries.closed
+        return record(name) if scope&.copied
+
+        entries = scope&.bindings
+      else
+        entries = dictionaries.lookup(operand)
       end
+      scan_font_dictionary(entries, name: name) if entries
     end
 
     def font_scale?(node)
