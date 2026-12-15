@@ -23,6 +23,13 @@ RSpec.describe Postscript, ".parse with DSC comments" do
     match([0, 0, a_value_between(1, 999), a_value_between(1, 999)])
   end
 
+  ["%%\0\xff\xfe", "%%Title: \xff", "%!PS\n%%Title: \xff\n",
+   "%%BoundingBox: \xff"].each_with_index do |source, index|
+    it "handles invalid UTF-8 in DSC comments (case #{index})" do
+      expect_parse(source, index, parse_outcome)
+    end
+  end
+
   it "handles incomplete DSC comments and sections" do
     [
       "%%", # Truncated comment marker at EOF.

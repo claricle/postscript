@@ -273,6 +273,11 @@ module Postscript
       end
 
       def apply_dsc(token)
+        unless token.value.valid_encoding?
+          raise Postscript::SyntaxError.new("invalid encoding in DSC comment",
+                                            source_position: token_position(token))
+        end
+
         text = token.value.strip
         case text
         when /\ABoundingBox:\s*(-?[\d.eE+-]+)\s+(-?[\d.eE+-]+)\s+(-?[\d.eE+-]+)\s+(-?[\d.eE+-]+)\z/
