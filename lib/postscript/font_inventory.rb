@@ -177,17 +177,25 @@ module Postscript
         value if value.is_a?(Hash)
       end
 
-      # /Name size dict dup begin ... end definefont
+      # The name precedes either a fresh dictionary or the source findfont.
+      # A fresh dictionary can survive begin via dup or currentdict.
       def retained_name
-        start = closed&.start
-        return unless start && start >= 4
-        return unless @nodes[start - 1].is_a?(Model::Operators::Stack::Dup)
-        return unless @nodes[start - 2].is_a?(Model::Operators::Dictionary::Dict)
+        return unless closed
 
-        @nodes[start - 4]
+        dict = dictionary_index(closed.start)
+        return unless dict
+
+        start = closed.copied ? source_font_index(dict - 1) : dict
+        @nodes[start - 2] if start >= 2
       end
 
       private
+
+      def dictionary_index(index)
+        index -= 1
+        index -= 1 if %w[dup copy].include?(keyword_at(index))
+        index if keyword_at(index) == "dict"
+      end
 
       def open_scope(index)
         entries = lookup(@nodes[index - 1]) if index.positive?
@@ -216,17 +224,20 @@ module Postscript
         return false unless copy || forall
 
         dict = index - (copy ? 2 : 1)
-        keyword_at(dict) == "dict" && font_length?(dict - 1)
+        keyword_at(dict) == "dict" && source_font_index(dict - 1)
       end
 
-      def font_length?(index)
+      def source_font_index(index)
         # The destination may reserve extra slots with length N add.
-        if keyword_at(index) == "add" && index.positive? &&
+        if keyword_at(index) == "add" &&
             @nodes[index - 1].is_a?(Model::Literals::Number)
           index -= 2
         end
-        keyword_at(index) == "length" && keyword_at(index - 1) == "dup" &&
+        return unless keyword_at(index) == "length" &&
+          keyword_at(index - 1) == "dup" &&
           keyword_at(index - 2) == "findfont"
+
+        index - 2
       end
 
       def keyword_at(index)

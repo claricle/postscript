@@ -229,6 +229,40 @@ RSpec.describe Postscript::FontInventory do
     expect(inventory(source)).to eq([font("T3", :embedded, font_type: 3)])
   end
 
+  it "registers a name-first dictionary returned by currentdict without dup" do
+    source = <<~PS
+      /MyT3 10 dict begin
+        /FontType 3 def
+      currentdict end definefont pop
+    PS
+    expect(inventory(source)).to eq([font("MyT3", :embedded, font_type: 3)])
+  end
+
+  ["length", "length 1 add"].each do |size|
+    it "keeps a name-first font copied with forall and #{size} external" do
+      source = <<~PS
+        /Helvetica-ISO /Helvetica findfont dup #{size} dict begin
+        { 1 index /FID ne {def} {pop pop} ifelse } forall
+        /Encoding ISOLatin1Encoding def
+        currentdict end definefont pop
+      PS
+      expected = [font("Helvetica", :'standard-14'),
+                  font("Helvetica-ISO", :referenced)]
+      expect(inventory(source)).to eq(expected)
+    end
+
+    it "keeps a name-first font re-encoded with copy and #{size} external" do
+      source = <<~PS
+        /Times-ISO /Times-Roman findfont dup #{size} dict copy begin
+        /Encoding ISOLatin1Encoding def
+        currentdict end definefont pop
+      PS
+      expected = [font("Times-ISO", :referenced),
+                  font("Times-Roman", :'standard-14')]
+      expect(inventory(source)).to eq(expected)
+    end
+  end
+
   it "uses the registered name of a bound inline dictionary" do
     source = <<~PS
       /F << /FontType 3 /BuildChar { pop pop } >> def
