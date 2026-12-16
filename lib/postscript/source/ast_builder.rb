@@ -15,6 +15,7 @@ module Postscript
         @tokens = tokens
         @stack = OperandStack.new
         @body = []
+        @dsc_comments = []
         @dict_stack = [{}] # global dictionary
         @header = Model::Program::Header.new
         @recursion_depth = depth
@@ -27,7 +28,8 @@ module Postscript
       def build
         Model::Operators.load_all!
         consume_until(tokens.length)
-        Model::Program.new(header: @header, body: @body)
+        Model::Program.new(header: @header, body: @body,
+                           dsc_comments: @dsc_comments)
       end
 
       private
@@ -172,6 +174,8 @@ module Postscript
         return [] if sub_tokens.empty?
 
         program = AstBuilder.new(sub_tokens, depth: recursion_depth + 1).build
+        # A composite occupies one statement in the enclosing body.
+        program.dsc_comments.each { |comment| append_dsc(comment.text) }
         program.body
       end
 
@@ -272,12 +276,19 @@ module Postscript
         nil
       end
 
+      def append_dsc(text)
+        @dsc_comments << Model::Program::DscComment.new(
+          text: text, body_index: @body.size,
+        )
+      end
+
       def apply_dsc(token)
         unless token.value.valid_encoding?
           raise Postscript::SyntaxError.new("invalid encoding in DSC comment",
                                             source_position: token_position(token))
         end
 
+        append_dsc("%%#{token.value}")
         text = token.value.strip
         case text
         when /\ABoundingBox:\s*(-?[\d.eE+-]+)\s+(-?[\d.eE+-]+)\s+(-?[\d.eE+-]+)\s+(-?[\d.eE+-]+)\z/
