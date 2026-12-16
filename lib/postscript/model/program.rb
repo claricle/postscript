@@ -29,13 +29,14 @@ module Postscript
         with(body: @body + statements)
       end
 
-      # Position is the index of the next body statement, or body.size at EOF.
+      # Index of the next top-level statement, or body.size at EOF.
+      # Comments inside a composite take that composite's index.
       class DscComment
-        attr_reader :text, :position
+        attr_reader :text, :body_index
 
-        def initialize(text:, position:)
+        def initialize(text:, body_index:)
           @text = text.dup.freeze
-          @position = position
+          @body_index = body_index
           freeze
         end
       end

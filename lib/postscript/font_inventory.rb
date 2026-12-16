@@ -72,10 +72,10 @@ module Postscript
       needed_at = nil
       @program.dsc_comments.each do |comment|
         text = comment.text.strip
-        needed_at = scan_needed(text, comment.position, needed_at)
+        needed_at = scan_needed(text, comment.body_index, needed_at)
         next unless text.match?(/\A%%(?:Begin|End)(?:Resource|Font)\b/)
 
-        yield comment.position, text
+        yield comment.body_index, text
       end
     end
 

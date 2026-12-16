@@ -27,6 +27,24 @@ RSpec.describe Postscript::FontInventory do
     expect(inventory(read_fixture("fonts/cid.ps"))).to eq(expected)
   end
 
+  it "uses the program's ordered DSC body indices without header metadata" do
+    program = Postscript.parse("/FontType 1 def /External findfont")
+    comment = Postscript::Model::Program::DscComment
+    program = Postscript::Model::Program.new(
+      body: program.body,
+      dsc_comments: [
+        comment.new(text: "%%BeginResource: font Embedded", body_index: 0),
+        comment.new(text: "%%EndResource", body_index: 3),
+        comment.new(text: "%%DocumentNeededResources: font Needed",
+                    body_index: program.body.size),
+      ],
+    )
+
+    expected = [font("Embedded", :embedded, font_type: 1),
+                font("External", :referenced), font("Needed", :referenced)]
+    expect(described_class.call(program).map(&:to_h)).to eq(expected)
+  end
+
   it "excludes FDArray dictionaries built with begin and end" do
     expected = [font("Ryumin-Light", :embedded, font_type: 9, cid_font_type: 0)]
     expect(inventory(read_fixture("fonts/cid_fdarray.ps"))).to eq(expected)

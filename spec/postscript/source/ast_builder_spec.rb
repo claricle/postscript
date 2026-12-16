@@ -20,6 +20,37 @@ RSpec.describe Postscript::Source::AstBuilder do
     end
   end
 
+  let(:composite_source) do
+    <<~PS
+      1
+      %%Before
+      {
+        %%Procedure
+        [
+          %%Array
+          << /Value 2
+            %%Dictionary
+          >>
+        ]
+        %%ProcedureEnd
+      }
+      %%After
+      3
+    PS
+  end
+  let(:font_resource_source) do
+    <<~PS
+      %%BeginResource: font EmbeddedFace
+      /EmbeddedFace 1 def
+      %%EndResource
+      %%Custom: repeated
+      /Helvetica findfont
+      %%Custom: repeated
+      pop
+      %%EOF
+    PS
+  end
+
   it "finds each adjacent token by its exact line and byte column" do
     tokens = Postscript::Source::Lexer.tokenize("{1}[2]<<>>name\n{3}[4]<<>>name")
     builder = described_class.new(tokens)
@@ -41,19 +72,36 @@ RSpec.describe Postscript::Source::AstBuilder do
     expect(program.body.map { |node| node.map(&:value) }).to eq([[1], [2], [3], [4]])
   end
 
-  it "keeps raw DSC comments in order at the next statement's index" do
-    program = parse(<<~PS)
-      %%Title: Example
-      %%Custom: repeated
-      /Helvetica findfont
-      %%Custom: repeated
-      pop
-      %%EOF
-    PS
-    expect(program.dsc_comments.map { |c| [c.text, c.position] }).to eq(
-      [["%%Title: Example", 0], ["%%Custom: repeated", 0],
-       ["%%Custom: repeated", 2], ["%%EOF", program.body.size]],
+  it "keeps font resource comments in source order before a later findfont" do
+    program = parse(font_resource_source)
+    expect(program.dsc_comments.map { |c| [c.text, c.body_index] }).to eq(
+      [["%%BeginResource: font EmbeddedFace", 0], ["%%EndResource", 3],
+       ["%%Custom: repeated", 3], ["%%Custom: repeated", 5],
+       ["%%EOF", program.body.size]],
     )
+    expect(program.body[4]).to be_a(Postscript::Model::Operators::Font::Findfont)
+    expect(program.body.size).to eq(6)
+  end
+
+  it "assigns nested composite comments to their top-level composite's index" do
+    program = parse(composite_source)
+    expect(program.dsc_comments.map { |c| [c.text, c.body_index] }).to eq(
+      [["%%Before", 1], ["%%Procedure", 1], ["%%Array", 1],
+       ["%%Dictionary", 1], ["%%ProcedureEnd", 1], ["%%After", 2]],
+    )
+  end
+
+  it "retains raw comment spacing while preserving header and custom handling" do
+    source = "%% Title: Example  \n%%Pages: 2 1\n%%LanguageLevel: 2\n" \
+             "%%Custom: value  \n%%EndComments\n%%EOF\n"
+    program = parse(source)
+
+    expect(program.dsc_comments.map(&:text)).to eq(source.lines.map(&:chomp))
+    expect(program.header.title).to eq("Example")
+    expect(program.header.page_count).to eq(2)
+    expect(program.header.pages).to eq(1)
+    expect(program.header.language_level).to eq(2)
+    expect(program.header.custom).to eq("Custom: value" => true)
   end
 
   it "captures BoundingBox in header" do
