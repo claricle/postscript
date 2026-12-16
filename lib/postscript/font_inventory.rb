@@ -198,14 +198,29 @@ module Postscript
       end
 
       def copied_font?(index)
-        return false if index < 4
-        return false unless @nodes[index + 1].is_a?(Model::Literals::Procedure)
+        # Either copy the dictionary before begin or populate it with forall.
+        copy = keyword_at(index - 1) == "copy"
+        forall = @nodes[index + 1].is_a?(Model::Literals::Procedure) &&
+          keyword_at(index + 2) == "forall"
+        return false unless copy || forall
 
-        # A re-encoding copies a supplied font via { ... } forall.
-        operators = @nodes[index - 4, 7].filter_map do |node|
-          node.keyword if node.respond_to?(:keyword)
+        dict = index - (copy ? 2 : 1)
+        keyword_at(dict) == "dict" && font_length?(dict - 1)
+      end
+
+      def font_length?(index)
+        # The destination may reserve extra slots with length N add.
+        if keyword_at(index) == "add" && index.positive? &&
+            @nodes[index - 1].is_a?(Model::Literals::Number)
+          index -= 2
         end
-        operators == %w[findfont dup length dict begin forall]
+        keyword_at(index) == "length" && keyword_at(index - 1) == "dup" &&
+          keyword_at(index - 2) == "findfont"
+      end
+
+      def keyword_at(index)
+        node = @nodes[index] if index >= 0
+        node.keyword if node.respond_to?(:keyword)
       end
     end
     private_constant :Dictionaries

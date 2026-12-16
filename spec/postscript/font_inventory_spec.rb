@@ -224,6 +224,29 @@ RSpec.describe Postscript::FontInventory do
     expect(inventory(source)).to eq(expected)
   end
 
+  it "keeps a font copied with forall into a larger dictionary external" do
+    source = <<~PS
+      /Helvetica findfont dup length 1 add dict begin
+      { 1 index /FID ne {def} {pop pop} ifelse } forall
+      /Encoding ISOLatin1Encoding def
+      currentdict end /Helvetica-ISO exch definefont pop
+    PS
+    expected = [font("Helvetica", :'standard-14'),
+                font("Helvetica-ISO", :referenced)]
+    expect(inventory(source)).to eq(expected)
+  end
+
+  it "keeps a font re-encoded with Level 2 dictionary copy external" do
+    source = <<~PS
+      /Helvetica findfont dup length dict copy begin
+      /Encoding ISOLatin1Encoding def
+      currentdict end /Helvetica-ISO exch definefont pop
+    PS
+    expected = [font("Helvetica", :'standard-14'),
+                font("Helvetica-ISO", :referenced)]
+    expect(inventory(source)).to eq(expected)
+  end
+
   it "lists needed CIDFont resources including continuations" do
     source = <<~PS
       %%DocumentNeededResources: CIDFont Ryumin-Light
