@@ -96,11 +96,18 @@ module Postscript
       if text.start_with?("%%End")
         resources.pop
       else
-        name = text[/\A%%BeginResource:\s*(?:font|CIDFont)\s+(\S+)/, 1] ||
-          text[/\A%%BeginFont:\s*(\S+)/, 1]
+        name = embedded_font_name(text)
         resources << name
         record(name, embedded: true)
       end
+    end
+
+    def embedded_font_name(text)
+      fields = StringScanner.new(text)
+      return unless fields.skip(/%%BeginResource:\s*(?:font|CIDFont)\s+/) ||
+        fields.skip(/%%BeginFont:\s*/)
+
+      dsc_name(fields)
     end
 
     def needed_resources(text)
@@ -108,11 +115,15 @@ module Postscript
       return unless fields.skip(/(?:font|CIDFont)(?=\s)/)
 
       while fields.skip(/\s+/)
-        name = fields.skip(/\(/) ? dsc_text(fields) : fields.scan(/\S+/)
+        name = dsc_name(fields)
         break unless name
 
         record(name)
       end
+    end
+
+    def dsc_name(fields)
+      fields.skip(/\(/) ? dsc_text(fields) : fields.scan(/\S+/)
     end
 
     # DSC text can contain nested parentheses and escaped delimiters.
@@ -234,7 +245,7 @@ module Postscript
           scan_font_dictionary(entries, resource: name) unless internal
         end
         scan_node(node, resource,
-                  internal: internal || components.include?(node))
+                  internal: internal || components.key?(node))
         scan_operator(nodes, index, dictionaries)
       end
       scan_open_scopes(dictionaries, resource) unless internal
@@ -250,9 +261,11 @@ module Postscript
     # values before walking them: their dictionaries are CIDFont components,
     # not independently embedded fonts. Explicit uses still get inspected.
     def font_components(nodes)
-      nodes.grep(Model::Operators::Dictionary::Def).filter_map do |node|
-        node.value if literal_name(node.key) == "FDArray"
+      components = {}.compare_by_identity
+      nodes.grep(Model::Operators::Dictionary::Def).each do |node|
+        components[node.value] = true if literal_name(node.key) == "FDArray"
       end
+      components
     end
 
     def scan_node(node, resource = nil, internal: false)

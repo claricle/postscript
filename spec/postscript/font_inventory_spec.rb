@@ -78,6 +78,14 @@ RSpec.describe Postscript::FontInventory do
     expect(inventory(source)).to eq(expected)
   end
 
+  it "keeps an independent array structurally equal to an FDArray" do
+    source = <<~PS
+      /FDArray [ << /FontName /A /FontType 1 >> ] def
+      [ << /FontName /A /FontType 1 >> ]
+    PS
+    expect(inventory(source)).to eq([font("A", :embedded, font_type: 1)])
+  end
+
   it "keeps explicit registrations and dictionaries in other arrays embedded" do
     source = <<~PS
       /FDArray [ /Registered << /FontType 3 >> definefont pop ] def
@@ -102,6 +110,24 @@ RSpec.describe Postscript::FontInventory do
       font(name, :referenced)
     end
     expect(inventory(source)).to eq(expected)
+  end
+
+  it "merges a parenthesized embedded resource with its needed font" do
+    source = <<~PS
+      %%DocumentNeededResources: font (Foo Bar)
+      %%BeginResource: font (Foo Bar)
+      10 dict begin /FontType 1 def currentdict end
+      %%EndResource
+    PS
+    expect(inventory(source)).to eq([font("Foo Bar", :embedded, font_type: 1)])
+  end
+
+  it "decodes a parenthesized BeginFont name including escaped delimiters" do
+    source = <<~'PS'
+      %%BeginFont: (Foo Bar \(Bold\)) 1.0
+      %%EndFont
+    PS
+    expect(inventory(source)).to eq([font("Foo Bar (Bold)", :embedded)])
   end
 
   it "reads a parenthesized needed font as one name" do
